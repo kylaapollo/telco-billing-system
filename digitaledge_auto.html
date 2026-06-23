@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Edge Invoice Automation</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+#panel-dea{
+  --dea-blue:#1a56db;--dea-green:#15803d;--dea-green-bg:#ecfdf5;--dea-red:#dc2626;--dea-red-bg:#fef2f2;
+  --dea-amber:#92400e;--dea-amber-bg:#fffbeb;--dea-border:#eaecf0;--dea-gray:#6b7280;--dea-dark:#1c1d21;
+  --dea-mono:'DM Mono','Courier New',monospace;
+  max-width:660px;margin:0 auto;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:var(--dea-dark);
+}
+#panel-dea *{box-sizing:border-box}
+#panel-dea .dea-card{background:#fff;border:1px solid var(--dea-border);border-radius:14px;padding:1.5rem;box-shadow:0 1px 3px rgba(0,0,0,.04);margin-bottom:16px}
+#panel-dea h1{font-size:16px;font-weight:700;margin:0 0 2px}
+#panel-dea .dea-sub{font-size:12px;color:var(--dea-gray);margin-bottom:18px}
+#panel-dea .dea-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--dea-gray);margin-bottom:10px}
+
+#panel-dea .dea-upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#panel-dea .dea-upbox{border:1.5px dashed var(--dea-border);border-radius:10px;padding:16px 12px;text-align:center;cursor:pointer;position:relative;transition:.15s}
+#panel-dea .dea-upbox:hover{border-color:var(--dea-blue)}
+#panel-dea .dea-upbox.filled{border-style:solid;border-color:#16a34a;background:var(--dea-green-bg)}
+#panel-dea .dea-upbox input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#panel-dea .dea-upbox i{font-size:22px;color:#9ca3af;display:block;margin-bottom:6px}
+#panel-dea .dea-upbox.filled i{color:#16a34a}
+#panel-dea .dea-up-title{font-size:12.5px;font-weight:600}
+#panel-dea .dea-up-file{font-family:var(--dea-mono);font-size:10.5px;color:#16a34a;margin-top:4px;word-break:break-all}
+#panel-dea .dea-req{font-size:10.5px;color:var(--dea-red);margin-top:4px;font-weight:600}
+#panel-dea .dea-filelist{margin-top:10px}
+#panel-dea .dea-fileitem{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:#f6f7f9;border-radius:6px;margin-bottom:6px;font-size:11.5px;font-family:var(--dea-mono)}
+#panel-dea .dea-fileitem button{background:none;border:none;color:var(--dea-gray);cursor:pointer;font-size:13px}
+#panel-dea .dea-fileitem button:hover{color:var(--dea-red)}
+
+#panel-dea .dea-bp-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#panel-dea .dea-bp-grid select,#panel-dea .dea-field-input{width:100%;padding:9px 12px;border:1px solid var(--dea-border);border-radius:8px;font-size:13px;color:var(--dea-dark);font-family:inherit;background:#fff}
+#panel-dea .dea-bp-grid select:focus,#panel-dea .dea-field-input:focus{outline:none;border-color:var(--dea-blue)}
+#panel-dea .dea-field-hint{font-size:11px;color:#9ca3af;margin-top:6px}
+
+#panel-dea .dea-btn-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+#panel-dea .dea-btn{padding:10px 14px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:.15s}
+#panel-dea .dea-btn:disabled{opacity:.4;cursor:not-allowed}
+#panel-dea .dea-btn-primary{background:var(--dea-blue);color:#fff}
+#panel-dea .dea-btn-primary:hover:not(:disabled){background:#1543ad}
+#panel-dea .dea-btn-ghost{background:transparent;color:var(--dea-gray);border:1px solid var(--dea-border)}
+#panel-dea .dea-btn-ghost:hover:not(:disabled){color:var(--dea-dark);border-color:#cbd5e1}
+
+#panel-dea .dea-status{font-family:var(--dea-mono);font-size:12px;color:var(--dea-gray);margin-bottom:6px}
+#panel-dea .dea-status.busy{color:#b45309}
+#panel-dea .dea-status.ok{color:var(--dea-green)}
+#panel-dea .dea-status.err{color:var(--dea-red)}
+
+#panel-dea .dea-diag-box{display:none;border-radius:10px;padding:14px 16px;margin-bottom:16px;font-size:12px}
+#panel-dea .dea-diag-box.ok{background:var(--dea-green-bg);border:1px solid #bbf7d0;color:var(--dea-green)}
+#panel-dea .dea-diag-box.bad{background:var(--dea-red-bg);border:1px solid #fecaca;color:var(--dea-red)}
+#panel-dea .dea-diag-title{font-weight:700;margin-bottom:6px;font-family:var(--dea-mono)}
+#panel-dea .dea-diag-item{margin-bottom:8px}
+#panel-dea .dea-diag-item b{font-family:var(--dea-mono);display:block;color:var(--dea-dark)}
+#panel-dea .dea-diag-item .reason{color:var(--dea-gray);font-size:11.5px}
+#panel-dea .dea-diag-item .fix{color:var(--dea-gray);font-size:11.5px;font-style:italic}
+
+#panel-dea .dea-excl-note{font-size:11px;color:#9ca3af;background:#f6f7f9;border:1px solid var(--dea-border);border-radius:8px;padding:8px 12px;margin-top:4px}
+
+#panel-dea #dea-preview-wrap{display:none}
+#panel-dea .dea-prev-toolbar{display:flex;align-items:center;justify-content:space-between;background:#f6f7f9;border-radius:8px 8px 0 0;padding:8px 12px;font-size:11.5px;color:var(--dea-gray)}
+#panel-dea .dea-prev-toolbar i{margin-right:6px}
+#panel-dea .dea-tbl-wrap{max-height:300px;overflow:auto;border:1px solid var(--dea-border);border-radius:0 0 8px 8px}
+#panel-dea table.dea-out{width:100%;border-collapse:collapse;font-family:var(--dea-mono);font-size:11.5px}
+#panel-dea table.dea-out th{background:#fff;color:var(--dea-gray);font-weight:600;padding:7px 10px;border-bottom:1px solid var(--dea-border);white-space:nowrap}
+#panel-dea table.dea-out th:nth-child(-n+4){text-align:left}
+#panel-dea table.dea-out th:nth-child(n+5){text-align:right}
+#panel-dea table.dea-out td{padding:7px 10px;border-bottom:1px solid var(--dea-border);color:var(--dea-dark)}
+#panel-dea table.dea-out td.ctr{text-align:center}
+#panel-dea table.dea-out td.num{text-align:right}
+#panel-dea table.dea-out tr.plan-row td{background:#f6f7f9;font-weight:600}
+#panel-dea table.dea-out tr.r-sub td,#panel-dea table.dea-out tr.r-total td{background:#f6f7f9;font-weight:600}
+
+#panel-dea .dea-debug{margin-top:16px}
+#panel-dea .dea-debug-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f6f7f9;border-radius:8px;cursor:pointer;font-size:11.5px;font-weight:600;color:var(--dea-gray)}
+#panel-dea .dea-debug-body{display:none;padding:10px 0}
+#panel-dea .dea-dbg-file{margin-bottom:10px}
+#panel-dea .dea-dbg-filename{font-size:11px;font-weight:600;color:var(--dea-gray);margin-bottom:6px}
+#panel-dea .dea-dbg-pre{font-family:var(--dea-mono);font-size:10.5px;color:var(--dea-dark);background:#f6f7f9;border-radius:6px;padding:10px;white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto;line-height:1.5}
+</style>
+</head>
+<body>
+
+<div id="panel-dea">
+
+<div class="dea-card">
+  <h1>Digital Edge Invoice Automation</h1>
+  <div class="dea-sub">Digital Edge PDF invoices → Excel output — auto-fetches historical USD→PHP rate by invoice date</div>
+
+  <div class="dea-label">FILES</div>
+  <div class="dea-upbox" id="dea-drop">
+    <input type="file" id="dea-file-input" accept=".pdf" multiple>
+    <i class="ti ti-file-type-pdf"></i>
+    <div class="dea-up-title">Digital Edge PDF invoice(s)</div>
+    <div class="dea-req" id="dea-req-tag">Required</div>
+  </div>
+  <div class="dea-filelist" id="dea-file-list"></div>
+</div>
+
+<div class="dea-card">
+  <div class="dea-label">BILLING PERIOD</div>
+  <input class="dea-field-input" id="dea-cfg-period" placeholder="Auto-filled from invoice date after parsing">
+  <div class="dea-field-hint">Period is detected from the invoice date once a PDF is parsed — edit if needed. Client/Telco are fixed for this report.</div>
+</div>
+
+<div class="dea-card">
+  <div class="dea-btn-row">
+    <button class="dea-btn dea-btn-primary" id="dea-btn-run" disabled onclick="deaGenerate()"><i class="ti ti-player-play"></i>Generate Output</button>
+    <button class="dea-btn dea-btn-ghost" id="dea-btn-download" disabled onclick="deaDownload()"><i class="ti ti-download"></i>Download .xlsx</button>
+    <button class="dea-btn dea-btn-ghost" onclick="deaReset()"><i class="ti ti-refresh"></i>Reset</button>
+  </div>
+  <div class="dea-status" id="dea-status">Waiting for PDF upload…</div>
+
+  <div class="dea-diag-box" id="dea-diag-box"></div>
+
+  <div class="dea-excl-note">Line items with a <b>zero subtotal</b> (e.g. $0.00 power/amp add-ons) are automatically excluded from the report — only billable items are included.</div>
+</div>
+
+<div id="dea-preview-wrap" class="dea-card">
+  <div class="dea-prev-toolbar">
+    <span><i class="ti ti-table"></i><span id="dea-prev-title">Preview</span></span>
+    <span>scroll to see all rows</span>
+  </div>
+  <div class="dea-tbl-wrap">
+    <table class="dea-out" id="dea-out-table"></table>
+  </div>
+</div>
+
+
+
+</div>
+
+<script>
+var deaUploadedFiles = [];   // {name, file}
+var deaParsedInvoices = [];  // {invoiceNo, dateStr, isoDate, items:[{label, qty, vatEx}], fxRate}
+var deaFxCache = {};         // isoDate -> rate
+var deaDiagIssues = [];      // populated by deaRunDiagnostics
+var deaGenerated = false;
+
+var deaA10  = {name:'Arial', sz:10};
+var deaA10B = {name:'Arial', sz:10, bold:true};
+var deaTHIN = {style:'thin', color:{rgb:'000000'}};
+var deaBDR_ALL = {top:deaTHIN,bottom:deaTHIN,left:deaTHIN,right:deaTHIN};
+var deaNUM_FMT = '_-* #,##0.00_-;\\-* #,##0.00_-;_-* "-"??_-;_-@_-';
+
+function deaSetStatus(msg, cls) {
+  var el = document.getElementById('dea-status');
+  el.textContent = msg;
+  el.className = 'dea-status' + (cls ? ' ' + cls : '');
+}
+
+function deaAcct(n) {
+  if (isNaN(n)) return '0.00';
+  return Number(n).toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+/* ───────────── File upload / drag-drop ───────────── */
+var deaDropArea = document.getElementById('dea-drop');
+var deaFileInput = document.getElementById('dea-file-input');
+
+deaDropArea.addEventListener('dragover', function(e){ e.preventDefault(); deaDropArea.classList.add('drag'); });
+deaDropArea.addEventListener('dragleave', function(){ deaDropArea.classList.remove('drag'); });
+deaDropArea.addEventListener('drop', function(e){
+  e.preventDefault(); deaDropArea.classList.remove('drag');
+  deaAddFiles(e.dataTransfer.files);
+});
+deaFileInput.addEventListener('change', function(e){ deaAddFiles(e.target.files); });
+
+function deaAddFiles(fileList) {
+  for (var i=0; i<fileList.length; i++) {
+    var f = fileList[i];
+    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+      deaUploadedFiles.push({name: f.name, file: f});
+    }
+  }
+  deaRenderFileList();
+  deaCheckReady();
+}
+
+function deaRemoveFile(idx) {
+  deaUploadedFiles.splice(idx, 1);
+  deaRenderFileList();
+  deaCheckReady();
+}
+
+function deaRenderFileList() {
+  var box = document.getElementById('dea-drop');
+  var reqTag = document.getElementById('dea-req-tag');
+  if (deaUploadedFiles.length) {
+    box.classList.add('filled');
+    reqTag.textContent = deaUploadedFiles.length + ' file(s) selected';
+    reqTag.style.color = '#16a34a';
+  } else {
+    box.classList.remove('filled');
+    reqTag.textContent = 'Required';
+    reqTag.style.color = '';
+  }
+  var html = '';
+  deaUploadedFiles.forEach(function(f, i){
+    html += '<div class="dea-fileitem"><span>'+f.name+'</span><button onclick="deaRemoveFile('+i+')">✕</button></div>';
+  });
+  document.getElementById('dea-file-list').innerHTML = html;
+}
+
+function deaCheckReady() {
+  document.getElementById('dea-btn-run').disabled = deaUploadedFiles.length === 0;
+  if (deaUploadedFiles.length) {
+    deaSetStatus(deaUploadedFiles.length + ' file(s) ready. Click "Generate Output".', '');
+  } else {
+    deaSetStatus('Waiting for PDF upload…', '');
+  }
+}
+
+/* ───────────── PDF text extraction ───────────── */
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+async function deaExtractPdfText(file) {
+  var buf = await file.arrayBuffer();
+  var pdf = await pdfjsLib.getDocument({data: buf}).promise;
+  var fullText = '';
+  for (var p = 1; p <= pdf.numPages; p++) {
+    var page = await pdf.getPage(p);
+    var content = await page.getTextContent();
+    var lastY = null, lineText = '';
+    var lines = [];
+    content.items.forEach(function(item){
+      var y = item.transform[5];
+      if (lastY !== null && Math.abs(y - lastY) > 2) {
+        lines.push(lineText);
+        lineText = '';
+      }
+      lineText += (lineText && !lineText.endsWith(' ') ? '' : '') + item.str + (item.hasEOL ? '' : '');
+      lastY = y;
+    });
+    if (lineText) lines.push(lineText);
+    fullText += lines.join('\n') + '\n';
+  }
+  return fullText;
+}
+
+/* ───────────── Item label transformation ───────────── */
+function deaTitleCaseUnit(w) {
+  if (/^[A-Za-z]+$/.test(w)) return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+  return w;
+}
+
+function deaBuildItemLabel(product, attr) {
+  product = product.trim();
+  attr = (attr || '').trim();
+  if (!attr) return product;
+
+  var colonIdx = attr.indexOf(':');
+  if (colonIdx === -1) return product + ' (' + attr + ')';
+
+  var beforeColon = attr.slice(0, colonIdx).trim();
+  var afterColon  = attr.slice(colonIdx + 1).trim();
+
+  var words = beforeColon.split(/\s+/);
+  words[words.length - 1] = deaTitleCaseUnit(words[words.length - 1]);
+  var beforeColonFixed = words.join(' ');
+
+  return product + ' (' + beforeColonFixed + '; ' + afterColon + ')';
+}
+
+/* ───────────── Invoice parsing ───────────── */
+var deaMONTHS = {Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
+var deaMONTH_NAMES = ['','January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function deaParseInvoiceMeta(text) {
+  // IMPORTANT: In the PDF's visual layout, the labels ("Invoice Number",
+  // "Billing Account No.", "Invoice Date", "Billing Currency") sit in one
+  // column and their VALUES ("INV/2026/05/0007", "AGIPH-0001", "05-May-2026",
+  // "USD") sit in a separate column to the right. PDF.js extracts text by
+  // visual line, so these come through as two back-to-back blocks of 4 lines
+  // each — not as "label: value" pairs. We match the 4-line value block
+  // directly instead of anchoring on the labels.
+  var m = text.match(/\n([\w\/]+)\s*\n([\w-]+)\s*\n(\d{1,2})-(\w{3})-(\d{4})\s*\n([A-Z]{3})\b/);
+  if (m) {
+    var mon = deaMONTHS[m[4]];
+    if (mon) {
+      var iso = m[5] + '-' + String(mon).padStart(2,'0') + '-' + String(m[3]).padStart(2,'0');
+      return { iso: iso, label: deaMONTH_NAMES[mon] + ' ' + m[5], day: parseInt(m[3],10), month: mon, year: parseInt(m[5],10), invoiceNo: m[1] };
+    }
+  }
+
+  // Fallback: find the invoice number pattern and the first date that isn't
+  // part of a "Charge Period" range (range end-dates are preceded by "- ").
+  var invMatch = text.match(/\bINV[\/\-]\d{4}[\/\-]\d{2}[\/\-]\d+\b/);
+  var invoiceNo = invMatch ? invMatch[0] : '';
+  var dateRe = /(\d{1,2})-(\w{3})-(\d{4})/g, dm, candidate = null;
+  while ((dm = dateRe.exec(text)) !== null) {
+    var before = text.slice(Math.max(0, dm.index-3), dm.index);
+    if (!/-\s*$/.test(before)) candidate = dm;
+  }
+  if (candidate) {
+    var mon2 = deaMONTHS[candidate[2]];
+    if (mon2) {
+      var iso2 = candidate[3] + '-' + String(mon2).padStart(2,'0') + '-' + String(candidate[1]).padStart(2,'0');
+      return { iso: iso2, label: deaMONTH_NAMES[mon2] + ' ' + candidate[3], day: parseInt(candidate[1],10), month: mon2, year: parseInt(candidate[3],10), invoiceNo: invoiceNo };
+    }
+  }
+  return null;
+}
+
+function deaParseLineItems(text) {
+  var items = [];
+  // Each item: <lineNo> <orderNum> [<code>] <productName>\n<attrLine>\n<dateStart>\n- <dateEnd> <qty> <uom> <unitPrice> <tax%> $ <subtotal>
+  var re = /(\d+)\s+([A-Z0-9-]+)\s+\[([\w.]+)\]\s+([^\n]+)\n([^\n]+)\n(\d{1,2}-\w{3}-\d{4})\s*\n?\s*-\s*(\d{1,2}-\w{3}-\d{4})\s+([\d.]+)\s+(\w+)\s+([\d,.]+)\s+([\d.]+)%\s+\$\s*([\d,.]+)/g;
+  var m;
+  while ((m = re.exec(text)) !== null) {
+    var product = m[4].trim();
+    var attr    = m[5].trim();
+    var qty     = parseFloat(m[8]);
+    var subtotal = parseFloat(m[12].replace(/,/g,''));
+    items.push({
+      label: deaBuildItemLabel(product, attr),
+      qty: qty,
+      vatEx: subtotal   // USD subtotal; "Vat Ex" in PHP is computed after FX conversion
+    });
+  }
+  return items;
+}
+
+/* ───────────── Exchange rate fetch (Frankfurter API) ───────────── */
+async function deaFetchFxRate(isoDate) {
+  if (deaFxCache[isoDate] !== undefined) return deaFxCache[isoDate];
+  try {
+    var resp = await fetch('https://api.frankfurter.dev/v1/' + isoDate + '?base=USD&symbols=PHP');
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    var data = await resp.json();
+    var rate = data.rates && data.rates.PHP;
+    if (!rate) throw new Error('No PHP rate in response');
+    deaFxCache[isoDate] = rate;
+    return rate;
+  } catch (err) {
+    console.error('FX fetch failed for', isoDate, err);
+    deaFxCache[isoDate] = null;
+    return null;
+  }
+}
+
+/* ───────────── Diagnostics ───────────── */
+function deaRenderDiagnostics() {
+  var box = document.getElementById('dea-diag-box');
+  if (!deaDiagIssues.length) {
+    box.className = 'dea-diag-box ok';
+    box.style.display = 'block';
+    box.innerHTML = '<div class="dea-diag-title">✓ No issues found — ready to download</div>';
+    return;
+  }
+  box.className = 'dea-diag-box bad';
+  box.style.display = 'block';
+  var html = '<div class="dea-diag-title">✕ ' + deaDiagIssues.length + ' issue(s) found — cause + fix shown below</div>';
+  deaDiagIssues.forEach(function(iss){
+    html += '<div class="dea-diag-item"><b>' + iss.label + '</b><div class="reason">' + iss.reason + '</div><div class="fix">Fix: ' + iss.fix + '</div></div>';
+  });
+  box.innerHTML = html;
+}
+
+/* ───────────── Main run ───────────── */
+async function deaGenerate() {
+  if (!deaUploadedFiles.length) return;
+  deaDiagIssues = [];
+  deaGenerated = false;
+  document.getElementById('dea-preview-wrap').style.display = 'none';
+  document.getElementById('dea-diag-box').style.display = 'none';
+  document.getElementById('dea-btn-download').disabled = true;
+  deaSetStatus('Parsing PDFs…', 'busy');
+  document.getElementById('dea-btn-run').disabled = true;
+  deaParsedInvoices = [];
+  var debugHtml = '';
+
+  for (var i = 0; i < deaUploadedFiles.length; i++) {
+    var f = deaUploadedFiles[i];
+    var text;
+    try {
+      text = await deaExtractPdfText(f.file);
+    } catch (err) {
+      deaDiagIssues.push({label: f.name, reason: 'Could not read this PDF (' + err.message + ').', fix: 're-export or re-upload the PDF file.'});
+      continue;
+    }
+    debugHtml += '<div class="dea-dbg-file"><div class="dea-dbg-filename">'+f.name+'</div><div class="dea-dbg-pre">'+
+                 text.replace(/[&<>]/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];})+'</div></div>';
+
+    var meta = deaParseInvoiceMeta(text);
+    var allItems = deaParseLineItems(text);
+    var items = allItems.filter(function(it){ return it.vatEx > 0; });
+
+    if (!meta) {
+      deaDiagIssues.push({label: f.name, reason: 'Could not find an Invoice Date in this file.', fix: 'check that this is a genuine Digital Edge invoice PDF (not scanned/flattened).'});
+      continue;
+    }
+    if (!items.length) {
+      deaDiagIssues.push({label: f.name, reason: 'No billable line items were detected after parsing.', fix: 'open the Debug panel below and confirm the invoice has at least one line item with a non-zero subtotal.'});
+      continue;
+    }
+
+    deaSetStatus('Fetching exchange rate for ' + meta.iso + '…', 'busy');
+    var fxRate = await deaFetchFxRate(meta.iso);
+    if (fxRate === null) {
+      deaDiagIssues.push({label: f.name, reason: 'Could not fetch the USD→PHP exchange rate for ' + meta.iso + '.', fix: 'check your internet connection and click Generate Output again.'});
+      continue;
+    }
+
+    deaParsedInvoices.push({
+      invoiceNo: meta.invoiceNo,
+      dateInfo: meta,
+      items: items,
+      fxRate: fxRate
+    });
+  }
+
+  document.getElementById('dea-debug-body').innerHTML = debugHtml;
+  document.getElementById('dea-btn-run').disabled = false;
+
+  if (!deaParsedInvoices.length && !deaDiagIssues.length) {
+    deaDiagIssues.push({label: 'No invoices parsed', reason: 'No data could be extracted from the uploaded file(s).', fix: 'check the Debug panel below for the raw extracted text.'});
+  }
+
+  deaRenderDiagnostics();
+
+  if (deaDiagIssues.length) {
+    deaSetStatus(deaDiagIssues.length + ' issue(s) found — see diagnostics below.', 'err');
+    return;
+  }
+
+  if (!document.getElementById('dea-cfg-period').value.trim()) {
+    document.getElementById('dea-cfg-period').value = deaParsedInvoices[0].dateInfo.label;
+  }
+
+  deaRenderPreview();
+  deaGenerated = true;
+  document.getElementById('dea-btn-download').disabled = false;
+  var grandTotal = window._deaReportData ? window._deaReportData.grandTotal : 0;
+  deaSetStatus('✓ Generated — ' + deaParsedInvoices.length + ' invoice(s), ₱' + deaAcct(grandTotal) + ' grand total', 'ok');
+}
+
+/* ───────────── Preview rendering ───────────── */
+function deaRenderPreview() {
+  var client = 'Apollo Global Corporation';
+  var telco  = 'Digital Edge Philippines Inc';
+  var period = document.getElementById('dea-cfg-period').value || (deaParsedInvoices[0] ? deaParsedInvoices[0].dateInfo.label : '');
+
+  var rows = [];
+  var no = 1;
+  deaParsedInvoices.forEach(function(inv){
+    inv.items.forEach(function(it){
+      var vatEx = it.vatEx * inv.fxRate;
+      var vat12 = vatEx * 0.12;
+      rows.push({
+        no: no++,
+        label: it.label,
+        qty: it.qty,
+        amtUsd: it.vatEx,
+        fx: inv.fxRate,
+        vatEx: vatEx,
+        vat12: vat12
+      });
+    });
+  });
+
+  var sumVatEx = rows.reduce(function(s,r){return s+r.vatEx;}, 0);
+  var sumVat12 = rows.reduce(function(s,r){return s+r.vat12;}, 0);
+  var grandTotal = sumVatEx + sumVat12;
+
+  var html = '<thead><tr>'+
+    '<th>No.</th><th>Item</th><th>Quantity</th><th>Amount in Dollars</th>'+
+    '<th>Exchange Rate</th><th>Vat Ex</th><th>12% VAT</th>'+
+    '</tr></thead><tbody>';
+
+  html += '<tr class="plan-row"><td colspan="7">'+period+' — '+telco+'</td></tr>';
+
+  rows.forEach(function(r){
+    html += '<tr>'+
+      '<td class="ctr">'+r.no+'</td>'+
+      '<td>'+r.label+'</td>'+
+      '<td class="ctr">'+r.qty+'</td>'+
+      '<td class="num">'+deaAcct(r.amtUsd)+'</td>'+
+      '<td class="num">'+deaAcct(r.fx)+'</td>'+
+      '<td class="num">'+deaAcct(r.vatEx)+'</td>'+
+      '<td class="num">'+deaAcct(r.vat12)+'</td>'+
+      '</tr>';
+  });
+
+  html += '<tr class="r-sub"><td></td><td></td><td></td><td></td><td class="ctr">Subtotal</td>'+
+    '<td class="num">'+deaAcct(sumVatEx)+'</td><td class="num">'+deaAcct(sumVat12)+'</td></tr>';
+  html += '<tr class="r-total"><td></td><td></td><td></td><td></td>'+
+    '<td class="ctr">Total</td><td class="num" colspan="2">'+deaAcct(grandTotal)+'</td></tr>';
+  html += '</tbody>';
+
+  document.getElementById('dea-out-table').innerHTML = html;
+  document.getElementById('dea-prev-title').textContent = period + ' — ' + telco;
+  document.getElementById('dea-preview-wrap').style.display = 'block';
+
+  window._deaReportData = { client:client, telco:telco, period:period, rows:rows, sumVatEx:sumVatEx, sumVat12:sumVat12, grandTotal:grandTotal };
+}
+
+/* ───────────── Excel export ───────────── */
+function deaDownload() {
+  if (!window._deaReportData || !deaGenerated) return;
+  var d = window._deaReportData;
+  var ws = {}, cur = 1;
+
+  function sc(addr, v, font, nf, border, ha, va) {
+    var t = typeof v === 'number' ? 'n' : 's';
+    var c = {v:v, t:t, s:{font:font||deaA10, alignment:{}, border:border||{}}};
+    if (nf) c.z = nf;
+    if (ha) c.s.alignment.horizontal = ha;
+    if (va) c.s.alignment.vertical = va;
+    ws[addr] = c;
+  }
+  function ec(addr, font, border) {
+    ws[addr] = {v:'', t:'s', s:{font:font||deaA10, alignment:{}, border:border||{}}};
+  }
+  var CC = ['A','B','C','D','E','F','G'];
+  function emptyRow(r) { CC.forEach(function(c){ ec(c+r); }); }
+
+  sc('A1', d.client, deaA10B, null, null, 'left', 'top');
+  sc('A2', d.telco,  deaA10B, null, null, 'left', 'top');
+  sc('A3', d.period, deaA10B, null, null, 'left', 'top');
+  emptyRow(4); emptyRow(5);
+
+  var headers = ['No.','Item','Quantity','Amount in Dollars','Exchange Rate','Vat Ex','12% VAT'];
+  headers.forEach(function(h, ci){
+    var addr = CC[ci] + '6';
+    sc(addr, h, deaA10B, null, deaBDR_ALL, ci===0?'center':(ci===5?'center':null), ci===0?'center':null);
+  });
+  CC.forEach(function(c, ci){
+    var addr = c+'6';
+    ws[addr].s.alignment.horizontal = 'center';
+    if (ci===0 || ci===5) ws[addr].s.alignment.vertical = 'center';
+    ws[addr].s.border = deaBDR_ALL;
+  });
+  ws['F6'].z = deaNUM_FMT;
+
+  var r = 7;
+  d.rows.forEach(function(row){
+    sc('A'+r, row.no,    deaA10, null, deaBDR_ALL, 'center', 'center');
+    sc('B'+r, row.label, deaA10, null, deaBDR_ALL, 'center', null);
+    sc('C'+r, row.qty,   deaA10, null, deaBDR_ALL, 'center', null);
+    sc('D'+r, row.amtUsd, deaA10, deaNUM_FMT, deaBDR_ALL, 'center', null);
+    sc('E'+r, row.fx,    deaA10, deaNUM_FMT, deaBDR_ALL, 'center', null);
+    sc('F'+r, row.vatEx, deaA10, deaNUM_FMT, deaBDR_ALL, null, null);
+    sc('G'+r, row.vat12, deaA10, '_(* #,##0.00_);_(* \\(#,##0.00\\);_(* "-"??_);_(@_)', deaBDR_ALL, null, null);
+    r++;
+  });
+
+  var subR = r;
+  emptyRow(subR);
+  sc('F'+subR, d.sumVatEx, deaA10B, deaNUM_FMT);
+  sc('G'+subR, d.sumVat12, deaA10B, deaNUM_FMT);
+
+  emptyRow(subR+1);
+
+  var totR = subR + 2;
+  emptyRow(totR);
+  sc('E'+totR, 'Total', deaA10B, null, null, 'center', null);
+  sc('F'+totR, d.grandTotal, deaA10B, deaNUM_FMT);
+
+  ws['!ref'] = 'A1:G' + totR;
+  ws['!cols'] = [{wch:9.43},{wch:32.29},{wch:9.43},{wch:9.43},{wch:9.43},{wch:11.29},{wch:10.29}];
+  ws['!rows'] = []; ws['!rows'][subR-1] = {hpt:16.5}; ws['!rows'][subR] = {hpt:16.5};
+
+  var wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, d.period.replace(/[\/\\?*\[\]:]/g,''));
+
+  var fname = 'DigitalEdge_' + d.period.replace(/\s+/g,'_') + '.xlsx';
+  XLSX.writeFile(wb, fname);
+  deaSetStatus('Downloaded ' + fname, 'ok');
+}
+
+/* ───────────── Reset / Debug toggle ───────────── */
+function deaReset() {
+  deaUploadedFiles = [];
+  deaParsedInvoices = [];
+  deaDiagIssues = [];
+  deaGenerated = false;
+  window._deaReportData = null;
+  document.getElementById('dea-file-list').innerHTML = '';
+  document.getElementById('dea-cfg-period').value = '';
+  document.getElementById('dea-preview-wrap').style.display = 'none';
+  document.getElementById('dea-diag-box').style.display = 'none';
+  document.getElementById('dea-debug-body').innerHTML = '';
+  document.getElementById('dea-btn-run').disabled = true;
+  document.getElementById('dea-btn-download').disabled = true;
+  deaRenderFileList();
+  deaSetStatus('Waiting for PDF upload…', '');
+}
+
+function deaToggleDebug() {
+  var body = document.getElementById('dea-debug-body');
+  var icon = document.getElementById('dea-debug-toggle-icon');
+  if (body.style.display === 'none' || !body.style.display) { body.style.display = 'block'; icon.textContent = '▴'; }
+  else { body.style.display = 'none'; icon.textContent = '▾'; }
+}
+</script>
+</body>
+</html>

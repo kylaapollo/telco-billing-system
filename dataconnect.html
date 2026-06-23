@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataConnect Billing Generator</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+.dc-page-wrap{display:flex;justify-content:center;padding:40px 16px}
+
+#panel-dataconnect{
+  --dc-border:#eaecf0;
+  --dc-label:#6b7280;
+  --dc-text:#1c1d21;
+  --dc-muted:#6b7280;
+  --dc-green:#10b981;
+  --dc-green-bg:#ecfdf5;
+  --dc-green-border:#a7f3d0;
+  --dc-green-text:#047857;
+  --dc-red:#ef4444;
+  --dc-red-bg:#fef2f2;
+  --dc-red-border:#fecaca;
+  --dc-red-text:#b91c1c;
+  --dc-amber-bg:#fffbeb;
+  --dc-amber-border:#fde68a;
+  --dc-amber-text:#92400e;
+  --dc-blue:#1a56db;
+  --dc-blue-hover:#1544b0;
+  --dc-toolbar-bg:#f6f7f9;
+  --dc-mono:'DM Mono',monospace;
+  width:100%;max-width:660px;
+  color:var(--dc-text);
+}
+#panel-dataconnect .dc-card{background:#fff;border:1px solid var(--dc-border);border-radius:14px;padding:1.5rem;box-shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04)}
+#panel-dataconnect .dc-card-header{margin-bottom:20px}
+#panel-dataconnect .dc-card-title{font-size:18px;font-weight:700;letter-spacing:-.2px}
+#panel-dataconnect .dc-card-sub{font-size:12.5px;color:var(--dc-muted);margin-top:3px;line-height:1.5}
+
+#panel-dataconnect .dc-section-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;color:var(--dc-label);margin-bottom:8px}
+
+#panel-dataconnect .dc-upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+#panel-dataconnect .dc-upload-box{position:relative;border:1.5px dashed var(--dc-border);border-radius:10px;padding:18px 14px;text-align:center;cursor:pointer;transition:all .15s;display:flex;flex-direction:column;align-items:center;gap:3px;background:#fff}
+#panel-dataconnect .dc-upload-box:hover{border-color:#9ca3af}
+#panel-dataconnect .dc-upload-box.filled{border-style:solid;border-color:var(--dc-green);background:var(--dc-green-bg)}
+#panel-dataconnect .dc-upload-box.drag-over{border-color:var(--dc-blue);background:#eff6ff}
+#panel-dataconnect .dc-upload-box input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+#panel-dataconnect .dc-upload-icon{font-size:22px;color:#9ca3af;margin-bottom:2px}
+#panel-dataconnect .dc-upload-box.filled .dc-upload-icon{color:var(--dc-green)}
+#panel-dataconnect .dc-upload-label{font-size:13px;font-weight:600;color:var(--dc-text)}
+#panel-dataconnect .dc-upload-hint{font-size:10.5px;color:#9ca3af;margin-top:1px}
+#panel-dataconnect .dc-upload-filename{font-family:var(--dc-mono);font-size:11px;color:var(--dc-green-text);word-break:break-all;display:none;margin-top:2px}
+#panel-dataconnect .dc-upload-box.filled .dc-upload-filename{display:block}
+#panel-dataconnect .dc-upload-box.filled .dc-upload-hint{display:none}
+#panel-dataconnect .dc-req-tag{position:absolute;top:8px;right:8px;font-size:9px;font-weight:700;color:var(--dc-red);background:var(--dc-red-bg);padding:2px 7px;border-radius:8px;text-transform:uppercase;letter-spacing:.4px}
+#panel-dataconnect .dc-upload-box.filled .dc-req-tag{display:none}
+
+#panel-dataconnect .dc-period-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+#panel-dataconnect .dc-select{width:100%;padding:9px 10px;border:1px solid var(--dc-border);border-radius:8px;font-size:13px;color:var(--dc-text);background:#fff;font-family:inherit}
+#panel-dataconnect .dc-select:focus{outline:none;border-color:var(--dc-blue)}
+
+#panel-dataconnect .dc-btn-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px}
+#panel-dataconnect .dc-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 10px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid transparent;font-family:inherit;transition:all .15s}
+#panel-dataconnect .dc-btn-primary{background:var(--dc-blue);color:#fff}
+#panel-dataconnect .dc-btn-primary:hover:not(:disabled){background:var(--dc-blue-hover)}
+#panel-dataconnect .dc-btn-primary:disabled{opacity:.45;cursor:not-allowed}
+#panel-dataconnect .dc-btn-ghost{background:transparent;color:var(--dc-muted);border-color:var(--dc-border)}
+#panel-dataconnect .dc-btn-ghost:hover:not(:disabled){border-color:#9ca3af;color:var(--dc-text)}
+#panel-dataconnect .dc-btn-ghost:disabled{opacity:.45;cursor:not-allowed}
+
+#panel-dataconnect .dc-status{font-family:var(--dc-mono);font-size:12px;padding:9px 12px;border-radius:8px;border:1px solid var(--dc-border);color:var(--dc-muted);background:#fafafa;margin-bottom:16px;transition:all .15s}
+#panel-dataconnect .dc-status.loading{background:var(--dc-amber-bg);border-color:var(--dc-amber-border);color:var(--dc-amber-text)}
+#panel-dataconnect .dc-status.ok{background:var(--dc-green-bg);border-color:var(--dc-green-border);color:var(--dc-green-text)}
+#panel-dataconnect .dc-status.err{background:var(--dc-red-bg);border-color:var(--dc-red-border);color:var(--dc-red-text)}
+
+#panel-dataconnect .dc-diag-box{border-radius:10px;padding:14px 16px;margin-bottom:16px;border:1px solid}
+#panel-dataconnect .dc-diag-box.ok{background:var(--dc-green-bg);border-color:var(--dc-green-border)}
+#panel-dataconnect .dc-diag-box.bad{background:var(--dc-red-bg);border-color:var(--dc-red-border)}
+#panel-dataconnect .dc-diag-head{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700}
+#panel-dataconnect .dc-diag-box.ok .dc-diag-head{color:var(--dc-green-text)}
+#panel-dataconnect .dc-diag-box.bad .dc-diag-head{color:var(--dc-red-text)}
+#panel-dataconnect .dc-diag-list{margin-top:10px;display:flex;flex-direction:column;gap:10px;max-height:220px;overflow-y:auto}
+#panel-dataconnect .dc-diag-item{padding-top:8px;border-top:1px solid rgba(0,0,0,.06)}
+#panel-dataconnect .dc-diag-item:first-child{border-top:none;padding-top:0}
+#panel-dataconnect .dc-diag-label{font-family:var(--dc-mono);font-weight:700;font-size:11.5px;color:var(--dc-red-text)}
+#panel-dataconnect .dc-diag-reason{font-size:12px;color:#57606a;margin-top:2px}
+#panel-dataconnect .dc-diag-fix{font-size:12px;color:#6b7280;margin-top:2px}
+#panel-dataconnect .dc-diag-fix b{color:var(--dc-text)}
+
+#panel-dataconnect .dc-preview-wrap{border:1px solid var(--dc-border);border-radius:10px;overflow:hidden}
+#panel-dataconnect .dc-preview-toolbar{display:flex;align-items:center;justify-content:space-between;background:var(--dc-toolbar-bg);padding:8px 12px;font-size:11.5px;color:var(--dc-muted);gap:8px}
+#panel-dataconnect .dc-preview-toolbar .dc-pt-name{display:flex;align-items:center;gap:6px;color:var(--dc-text);font-weight:600}
+#panel-dataconnect .dc-preview-scroll{max-height:300px;overflow:auto}
+#panel-dataconnect .dc-preview-table{width:100%;border-collapse:collapse;font-family:var(--dc-mono);font-size:11.5px}
+#panel-dataconnect .dc-preview-table td,#panel-dataconnect .dc-preview-table th{padding:6px 10px;border-bottom:1px solid var(--dc-border);white-space:nowrap}
+#panel-dataconnect .dc-row-plan td{background:var(--dc-toolbar-bg);font-weight:600;color:var(--dc-text)}
+#panel-dataconnect .dc-row-hdr th{background:#fff;color:var(--dc-muted);font-weight:600;text-align:left}
+#panel-dataconnect .dc-row-hdr th.dc-r{text-align:right}
+#panel-dataconnect .dc-row-data td{background:#fff;color:var(--dc-text)}
+#panel-dataconnect .dc-row-data td.dc-r{text-align:right}
+#panel-dataconnect .dc-row-sub td{background:var(--dc-toolbar-bg);font-weight:600}
+#panel-dataconnect .dc-row-sub td.dc-r{text-align:right}
+#panel-dataconnect .dc-row-grand td{background:var(--dc-toolbar-bg);font-weight:600}
+</style>
+</head>
+<body>
+<div class="dc-page-wrap">
+<div id="panel-dataconnect">
+  <div class="dc-card">
+    <div class="dc-card-header">
+      <div class="dc-card-title">DataConnect</div>
+      <div class="dc-card-sub">Dataconnect Network Services Inc (DNSI) monthly billing — matches accounts to store data, groups by plan price, and generates a VAT/EWT formatted Excel.</div>
+    </div>
+
+    <div class="dc-section-label">Files</div>
+    <div class="dc-upload-grid">
+      <label class="dc-upload-box" id="dc-box-billing">
+        <input type="file" id="dc-file-billing" accept=".xlsx,.xls">
+        <span class="dc-req-tag">Required</span>
+        <i class="ti ti-cloud-upload dc-upload-icon"></i>
+        <span class="dc-upload-label">Billing File</span>
+        <span class="dc-upload-hint">BILLING_FOR_MAY_2026.xlsx</span>
+        <span class="dc-upload-filename" id="dc-name-billing"></span>
+      </label>
+      <label class="dc-upload-box" id="dc-box-store">
+        <input type="file" id="dc-file-store" accept=".xlsx,.xls">
+        <span class="dc-req-tag">Required</span>
+        <i class="ti ti-cloud-upload dc-upload-icon"></i>
+        <span class="dc-upload-label">Store Data</span>
+        <span class="dc-upload-hint">DATACONNECT_STORE_DATA.xlsx</span>
+        <span class="dc-upload-filename" id="dc-name-store"></span>
+      </label>
+    </div>
+
+    <div class="dc-section-label">Billing Period</div>
+    <div class="dc-period-grid">
+      <select class="dc-select" id="dc-month"></select>
+      <select class="dc-select" id="dc-year"></select>
+    </div>
+
+    <div class="dc-btn-row">
+      <button class="dc-btn dc-btn-primary" id="dc-btn-gen" disabled onclick="dcGenerate()"><i class="ti ti-player-play"></i> Generate Output</button>
+      <button class="dc-btn dc-btn-ghost" id="dc-btn-dl" disabled onclick="dcDownload()"><i class="ti ti-download"></i> Download .xlsx</button>
+      <button class="dc-btn dc-btn-ghost" id="dc-btn-reset" onclick="dcReset()"><i class="ti ti-refresh"></i> Reset</button>
+    </div>
+
+    <div class="dc-status" id="dc-status">Upload both files to get started.</div>
+
+    <div id="dc-diag" style="display:none"></div>
+    <div id="dc-preview-wrap" style="display:none"></div>
+  </div>
+</div>
+</div>
+
+<script>
+(function(){
+
+  // ── state ──────────────────────────────────────────────────────────────
+  var dcBillingWB = null, dcStoreWB = null;
+  var dcStoreData = null;      // { rows:[...], map:{} }
+  var dcOutputBlob = null, dcOutputFileName = null;
+  var dcPlanGroups = null, dcTotals = null;
+
+  // ── period dropdowns ──────────────────────────────────────────────────
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  (function initPeriod(){
+    var mSel = document.getElementById('dc-month');
+    mSel.innerHTML = '<option value="">Select month</option>' + MONTHS.map(function(m){return '<option value="'+m+'">'+m+'</option>';}).join('');
+    var ySel = document.getElementById('dc-year');
+    var curY = new Date().getFullYear();
+    var opts = '';
+    for (var y = 2020; y <= curY + 1; y++) opts += '<option value="'+y+'"'+(y===curY?' selected':'')+'>'+y+'</option>';
+    ySel.innerHTML = opts;
+    mSel.addEventListener('change', dcCheckReady);
+    ySel.addEventListener('change', dcCheckReady);
+  })();
+
+  function dcPeriodLabel(){
+    var m = document.getElementById('dc-month').value;
+    var y = document.getElementById('dc-year').value;
+    return m && y ? (m + ' ' + y) : '';
+  }
+
+  // ── helpers ───────────────────────────────────────────────────────────
+  function dcFmt(n){ return isNaN(n) ? '0.00' : Number(n).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function dcR2(n){ return Math.round((Number(n)||0)*100)/100; }
+  function dcEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];}); }
+
+  function dcSetStatus(msg, type){
+    var el = document.getElementById('dc-status');
+    el.textContent = msg;
+    el.className = 'dc-status' + (type ? ' ' + type : '');
+  }
+
+  function dcCheckReady(){
+    var btn = document.getElementById('dc-btn-gen');
+    btn.disabled = !(dcBillingWB && dcStoreWB && dcPeriodLabel());
+  }
+
+  // ── file loading ──────────────────────────────────────────────────────
+  function dcLoadFile(inputId, boxId, nameId, cb){
+    var inp = document.getElementById(inputId), box = document.getElementById(boxId), nm = document.getElementById(nameId);
+    inp.addEventListener('change', function(e){
+      var f = e.target.files[0]; if (!f) return;
+      dcSetStatus('Reading ' + f.name + '…', 'loading');
+      var r = new FileReader();
+      r.onload = function(ev){
+        try{
+          var wb = XLSX.read(ev.target.result, {type:'array', cellDates:true});
+          cb(wb);
+          nm.textContent = f.name;
+          box.classList.add('filled');
+          dcCheckReady();
+          dcSetStatus('Files ready. Click Generate Output.');
+        } catch(ex){ dcSetStatus('Error reading ' + f.name + ': ' + ex.message, 'err'); }
+      };
+      r.readAsArrayBuffer(f);
+    });
+    box.addEventListener('dragover', function(e){ e.preventDefault(); box.classList.add('drag-over'); });
+    box.addEventListener('dragleave', function(){ box.classList.remove('drag-over'); });
+    box.addEventListener('drop', function(e){
+      e.preventDefault(); box.classList.remove('drag-over');
+      var f = e.dataTransfer.files[0]; if (!f) return;
+      try{ var dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files; } catch(x){}
+      inp.dispatchEvent(new Event('change'));
+    });
+  }
+  dcLoadFile('dc-file-billing','dc-box-billing','dc-name-billing', function(wb){ dcBillingWB = wb; });
+  dcLoadFile('dc-file-store','dc-box-store','dc-name-store', function(wb){ dcStoreWB = wb; });
+
+  // ── raw parsing (no business assumptions skipped — used for diagnostics + build) ──
+  function dcParseStore(){
+    var sheet = dcStoreWB.Sheets[dcStoreWB.SheetNames[0]];
+    var rows = XLSX.utils.sheet_to_json(sheet, {header:1, defval:null});
+    var out = [];
+    for (var i = 1; i < rows.length; i++){
+      var r = rows[i]; if (!r || (r[0]==null && r[1]==null && r[2]==null)) continue;
+      var acc = r[0]!=null ? String(r[0]).trim() : '';
+      var sid = r[1]!=null ? String(r[1]).trim() : '';
+      var snm = r[2]!=null ? String(r[2]).trim() : '';
+      if (acc === 'N/A') acc = '';
+      if (sid === 'N/A') sid = '';
+      if (snm === 'N/A') snm = '';
+      out.push({ rowNum: i+1, accNo: acc, storeId: sid, storeName: snm });
+    }
+    return out;
+  }
+
+  function dcParseBilling(){
+    var sheet = dcBillingWB.Sheets['Only Apollo'] || dcBillingWB.Sheets[dcBillingWB.SheetNames[0]];
+    var rows = XLSX.utils.sheet_to_json(sheet, {header:1, defval:null});
+    var hIdx = -1;
+    for (var i = 0; i < rows.length; i++){ if (rows[i] && rows[i][0] === 'Client ID'){ hIdx = i; break; } }
+    if (hIdx < 0) throw new Error('Cannot find "Client ID" header row in billing file.');
+    var hdr = rows[hIdx];
+    var cId = hdr.indexOf('Client ID'), cAcc = hdr.indexOf('Clients \u2192 Acc No'), cVE = hdr.indexOf('Vatable Amount'),
+        cV = hdr.indexOf('Vat'), cW = hdr.indexOf('Wht'), cTot = hdr.indexOf('Total Bill(Net of withholding)'),
+        cBill = hdr.indexOf('Bill'), cName = hdr.indexOf('Clients \u2192 Name'), cPrice = hdr.indexOf('Price');
+    var out = [];
+    for (var i = hIdx+1; i < rows.length; i++){
+      var row = rows[i]; if (!row || row[cId]==null) continue;
+      var clientId = String(row[cId]).trim();
+      var accNo = row[cAcc]!=null ? String(row[cAcc]).trim() : clientId;
+      var price = row[cPrice]!=null ? Number(row[cPrice]) : 1120;
+      var bill = row[cBill]!=null ? Number(row[cBill]) : NaN;
+      var clientName = row[cName] ? String(row[cName]).trim() : '';
+      var vatExRaw = row[cVE]!=null ? Number(row[cVE]) : (isNaN(bill)?NaN:bill/1.12);
+      var vat12Raw = row[cV]!=null ? Number(row[cV]) : (isNaN(vatExRaw)?NaN:vatExRaw*0.12);
+      var ewt2Raw = row[cW]!=null ? Number(row[cW]) : (isNaN(vatExRaw)?NaN:vatExRaw*0.02);
+      var totalRaw = row[cTot]!=null ? Number(row[cTot]) : (isNaN(bill)||isNaN(ewt2Raw)?NaN:bill-ewt2Raw);
+      out.push({ rowNum:i+1, clientId:clientId, accNo:accNo, price:price, bill:bill,
+        vatEx: dcR2(vatExRaw), vat12: dcR2(vat12Raw), ewt2: dcR2(ewt2Raw), total: dcR2(totalRaw), clientName: clientName });
+    }
+    return out;
+  }
+
+  function dcDeriveStoreName(clientName){
+    var mx = clientName.match(/(?:7 ELEVEN|7-ELEVEN)\s*[-\u2013]\s*(ST-\d+)\s+(.*)/i);
+    if (mx) return { storeId: mx[1], storeName: mx[2].trim() };
+    return null;
+  }
+
+  // ── diagnostics ───────────────────────────────────────────────────────
+  function dcRunDiagnostics(storeRows, billingRows){
+    var issues = [];
+
+    // 1. Missing required fields in store rows
+    var missingStore = storeRows.filter(function(r){ return !r.accNo || !r.storeName; });
+    if (missingStore.length) issues.push({
+      label: 'MISSING STORE FIELDS',
+      reason: missingStore.length + ' store row(s) missing Account No. or Store Name (rows: ' + missingStore.slice(0,8).map(function(r){return r.rowNum;}).join(', ') + (missingStore.length>8?'…':'') + ').',
+      fix: 'Fill in the missing Account No. / Store Name in the store data file, then re-upload.'
+    });
+
+    // 2. Duplicate account numbers in store data
+    var storeAccCount = {};
+    storeRows.forEach(function(r){ if (r.accNo) storeAccCount[r.accNo] = (storeAccCount[r.accNo]||0)+1; });
+    var dupStoreAcc = Object.keys(storeAccCount).filter(function(a){ return storeAccCount[a] > 1; });
+    if (dupStoreAcc.length) issues.push({
+      label: 'DUPLICATE STORE ACCOUNTS',
+      reason: dupStoreAcc.length + ' account number(s) appear more than once in store data: ' + dupStoreAcc.slice(0,8).join(', ') + (dupStoreAcc.length>8?'…':'') + '.',
+      fix: 'Remove or merge the duplicate rows in the store data file so each account appears once.'
+    });
+
+    // 3. Missing required fields in billing rows
+    var missingBill = billingRows.filter(function(r){ return !r.clientId || r.price==null || isNaN(r.price) || isNaN(r.bill); });
+    if (missingBill.length) issues.push({
+      label: 'MISSING BILLING FIELDS',
+      reason: missingBill.length + ' billing row(s) missing Client ID, Price, or Bill amount (rows: ' + missingBill.slice(0,8).map(function(r){return r.rowNum;}).join(', ') + (missingBill.length>8?'…':'') + ').',
+      fix: 'Fill in the missing values in the billing file, then re-upload.'
+    });
+
+    // 4. Duplicate billing entries for same account
+    var billCount = {};
+    billingRows.forEach(function(r){ var k=r.accNo||r.clientId; if (k) billCount[k]=(billCount[k]||0)+1; });
+    var dupBill = Object.keys(billCount).filter(function(a){ return billCount[a] > 1; });
+    if (dupBill.length) issues.push({
+      label: 'DUPLICATE BILLING ENTRIES',
+      reason: dupBill.length + ' account(s) have more than one billing entry: ' + dupBill.slice(0,8).join(', ') + (dupBill.length>8?'…':'') + '.',
+      fix: 'Remove the duplicate billing row(s) for these accounts before re-uploading.'
+    });
+
+    // 5. Zero/negative/non-numeric billing amounts
+    var badAmt = billingRows.filter(function(r){ return isNaN(r.bill) || r.bill <= 0; });
+    if (badAmt.length) issues.push({
+      label: 'INVALID BILLING AMOUNTS',
+      reason: badAmt.length + ' billing row(s) have a zero, negative, or non-numeric Bill amount (rows: ' + badAmt.slice(0,8).map(function(r){return r.rowNum;}).join(', ') + (badAmt.length>8?'…':'') + ').',
+      fix: 'Correct the Bill amount for these rows in the billing file.'
+    });
+
+    // 6. Unmatched billing entries (no store match and no derivable name)
+    var storeMap = {};
+    storeRows.forEach(function(r){ if (r.accNo) storeMap[r.accNo] = r; });
+    var unmatched = billingRows.filter(function(r){
+      if (storeMap[r.accNo] || storeMap[r.clientId]) return false;
+      if (r.clientName && dcDeriveStoreName(r.clientName)) return false;
+      return !r.clientName;
+    });
+    if (unmatched.length) issues.push({
+      label: 'UNMATCHED BILLING ENTRIES',
+      reason: unmatched.length + ' billing account(s) have no matching store record and no client name to fall back on: ' + unmatched.slice(0,8).map(function(r){return r.accNo||r.clientId;}).join(', ') + (unmatched.length>8?'…':'') + '.',
+      fix: 'Add these accounts to the store data file, or confirm the Account No. matches between files.'
+    });
+
+    // 7. Stores with no billing entry
+    var billedAcc = {};
+    billingRows.forEach(function(r){ if (r.accNo) billedAcc[r.accNo]=true; if (r.clientId) billedAcc[r.clientId]=true; });
+    var noBilling = storeRows.filter(function(r){ return r.accNo && !billedAcc[r.accNo]; });
+    if (noBilling.length) issues.push({
+      label: 'STORES WITH NO BILLING',
+      reason: noBilling.length + ' store account(s) have no corresponding billing entry this period: ' + noBilling.slice(0,8).map(function(r){return r.accNo;}).join(', ') + (noBilling.length>8?'…':'') + '.',
+      fix: 'Confirm whether these stores should be billed this period, or remove them from store data if inactive.'
+    });
+
+    return issues;
+  }
+
+  function dcRenderDiagnostics(issues){
+    var el = document.getElementById('dc-diag');
+    if (!issues.length){
+      el.className = '';
+      el.innerHTML = '<div class="dc-diag-box ok"><div class="dc-diag-head"><i class="ti ti-circle-check"></i> No issues found — ready to download</div></div>';
+    } else {
+      el.innerHTML = '<div class="dc-diag-box bad"><div class="dc-diag-head"><i class="ti ti-circle-x"></i> ' + issues.length + ' issue(s) found — cause + fix shown below</div>' +
+        '<div class="dc-diag-list">' + issues.map(function(it){
+          return '<div class="dc-diag-item"><div class="dc-diag-label">' + dcEsc(it.label) + '</div>' +
+            '<div class="dc-diag-reason">' + dcEsc(it.reason) + '</div>' +
+            '<div class="dc-diag-fix"><b>Fix:</b> ' + dcEsc(it.fix) + '</div></div>';
+        }).join('') + '</div></div>';
+    }
+    el.style.display = 'block';
+  }
+
+  // ── build groups (only called once diagnostics pass) ─────────────────
+  function dcBuildGroups(storeRows, billingRows){
+    var storeMap = {};
+    storeRows.forEach(function(r){
+      if (r.accNo) storeMap[r.accNo] = r;
+      if (r.storeId) storeMap[r.storeId] = r;
+    });
+    var groups = {}, totalStores = 0, totalBill = 0, totalNet = 0;
+    billingRows.forEach(function(r){
+      var info = storeMap[r.accNo] || storeMap[r.clientId] || {storeId:'', storeName:''};
+      var storeId = info.storeId || '', storeName = info.storeName || '';
+      if (!storeName && r.clientName){
+        var d = dcDeriveStoreName(r.clientName);
+        if (d){ if (!storeId) storeId = d.storeId; storeName = d.storeName; }
+        else storeName = r.clientName;
+      }
+      if (!groups[r.price]) groups[r.price] = [];
+      groups[r.price].push({ accNo:r.accNo, storeId:storeId, storeName:storeName||r.clientName, vatEx:r.vatEx, vat12:r.vat12, ewt2:r.ewt2, total:r.total, bill:r.bill });
+      totalStores++; totalBill += r.bill; totalNet += r.total;
+    });
+    return { groups: groups, totalStores: totalStores, totalBill: totalBill, totalNet: totalNet };
+  }
+
+  // ── preview rendering ──────────────────────────────────────────────────
+  function dcRenderPreview(groups, fileName){
+    var plans = Object.keys(groups).map(Number).sort(function(a,b){ return a-b; });
+    var grandTotal = 0;
+    var html = '<div class="dc-preview-wrap"><div class="dc-preview-toolbar">' +
+      '<span class="dc-pt-name"><i class="ti ti-table"></i> ' + dcEsc(fileName) + '</span>' +
+      '<span>scroll to see all rows</span></div><div class="dc-preview-scroll"><table class="dc-preview-table"><tbody>';
+    plans.forEach(function(price){
+      var rows = groups[price], is1120 = (price === 1120), lastHdr = is1120 ? 'Total' : 'Vat In';
+      var sv=0, s12=0, se=0, st=0;
+      html += '<tr class="dc-row-plan"><td colspan="8">PSC PLAN ' + price + '</td></tr>';
+      html += '<tr class="dc-row-hdr"><th>#</th><th>Account No.</th><th>Store ID</th><th>Store Name</th>' +
+        '<th class="dc-r">Vat Ex</th><th class="dc-r">12% VAT</th><th class="dc-r">2% EWT</th><th class="dc-r">' + lastHdr + '</th></tr>';
+      rows.forEach(function(r, idx){
+        var lastVal = is1120 ? r.total : r.bill;
+        sv+=r.vatEx; s12+=r.vat12; se+=r.ewt2; st+=lastVal; grandTotal += r.bill;
+        html += '<tr class="dc-row-data"><td>' + (idx+1) + '</td><td>' + dcEsc(r.accNo) + '</td><td>' + dcEsc(r.storeId) + '</td><td>' + dcEsc(r.storeName) + '</td>' +
+          '<td class="dc-r">' + dcFmt(r.vatEx) + '</td><td class="dc-r">' + dcFmt(r.vat12) + '</td><td class="dc-r">' + dcFmt(r.ewt2) + '</td><td class="dc-r">' + dcFmt(lastVal) + '</td></tr>';
+      });
+      html += '<tr class="dc-row-sub"><td colspan="4" class="dc-r">SubTotal</td><td class="dc-r">' + dcFmt(dcR2(sv)) + '</td><td class="dc-r">' + dcFmt(dcR2(s12)) + '</td><td class="dc-r">' + dcFmt(dcR2(se)) + '</td><td class="dc-r">' + dcFmt(dcR2(st)) + '</td></tr>';
+    });
+    html += '<tr class="dc-row-grand"><td colspan="4" class="dc-r">Grandtotal</td><td class="dc-r">' + dcFmt(dcR2(grandTotal)) + '</td><td colspan="3"></td></tr>';
+    html += '</tbody></table></div></div>';
+    document.getElementById('dc-preview-wrap').innerHTML = html;
+    document.getElementById('dc-preview-wrap').style.display = 'block';
+  }
+
+  // ── output workbook ───────────────────────────────────────────────────
+  async function dcBuildWorkbook(groups, period){
+    var wb = new ExcelJS.Workbook(); wb.creator = 'DataConnect Generator';
+    var thin = {style:'thin', color:{argb:'FF000000'}}, bd = {top:thin,left:thin,bottom:thin,right:thin};
+    var boldFont = {name:'Calibri', size:11, bold:true}, boldFontSm = {name:'Calibri', size:10, bold:true}, normFont = {name:'Calibri', size:10};
+    var numFmt = '#,##0.00';
+    var plans = Object.keys(groups).map(Number).sort(function(a,b){ return a-b; });
+    var ws = wb.addWorksheet(period.substring(0,31));
+    ws.columns = [{width:9.29},{width:19.14},{width:9.14},{width:27.57},{width:11.57},{width:13.0},{width:11.71},{width:13.86}];
+    ws.addRow(['Apollo Global Corporation']).getCell(1).font = boldFont;
+    ws.addRow(['Dataconnect Network Services Inc']).getCell(1).font = boldFont;
+    ws.addRow([period]).getCell(1).font = boldFont;
+    var globalSeq=0, totalVatEx=0, total12=0, totalEwt=0, totalNetAll=0, grandTotal=0;
+    plans.forEach(function(price){
+      var rows = groups[price], is1120 = (price===1120), lastHdr = is1120?'Total':'Vat In';
+      ws.addRow([]); ws.addRow(['PSC PLAN '+price]).getCell(1).font = boldFont;
+      var hr = ws.addRow(['No.','Account No.','Store ID','Store Name','Vat Ex','12% VAT','2% EWT',lastHdr]);
+      hr.eachCell(function(c){ c.font=boldFontSm; c.alignment={horizontal:'center',vertical:'middle'}; c.border=bd; });
+      var sv=0,s12=0,se=0,st=0;
+      rows.forEach(function(r){
+        globalSeq++; var lastVal = is1120 ? r.total : r.bill;
+        var dr = ws.addRow([globalSeq, r.accNo, r.storeId, r.storeName, r.vatEx, r.vat12, r.ewt2, lastVal]);
+        dr.eachCell({includeEmpty:true}, function(c,col){ c.font=normFont; c.border=bd; if (col<=4) c.alignment={horizontal:'center'}; if (col>=5){ c.numFmt=numFmt; c.alignment={horizontal:'right'}; } });
+        sv+=r.vatEx; s12+=r.vat12; se+=r.ewt2; st+=lastVal; grandTotal+=r.bill;
+      });
+      var sub = ws.addRow([null,null,null,'SubTotal',dcR2(sv),dcR2(s12),dcR2(se),dcR2(st)]);
+      sub.eachCell({includeEmpty:true}, function(c,col){ c.font=boldFontSm; c.border=bd; if (col>=5){ c.numFmt=numFmt; c.alignment={horizontal:'right'}; } if (col===4) c.alignment={horizontal:'right'}; });
+      totalVatEx+=sv; total12+=s12; totalEwt+=se; totalNetAll+=st;
+    });
+    var totRow = ws.addRow([null,null,null,'Total',dcR2(totalVatEx),dcR2(total12),dcR2(totalEwt),dcR2(totalNetAll)]);
+    totRow.eachCell({includeEmpty:true}, function(c,col){ c.font=boldFontSm; c.border=bd; if (col>=5){ c.numFmt=numFmt; c.alignment={horizontal:'right'}; } if (col===4) c.alignment={horizontal:'right'}; });
+    ws.addRow([]);
+    var gt = ws.addRow([null,null,null,'Grandtotal',dcR2(grandTotal)]);
+    gt.eachCell({includeEmpty:true}, function(c,col){ c.font=boldFontSm; c.border=bd; if (col>=5){ c.numFmt=numFmt; c.alignment={horizontal:'right'}; } if (col===4) c.alignment={horizontal:'right'}; });
+    var buf = await wb.xlsx.writeBuffer();
+    return { blob: new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),
+      totals: { totalVatEx:dcR2(totalVatEx), total12:dcR2(total12), totalEwt:dcR2(totalEwt), totalNetAll:dcR2(totalNetAll), grandTotal:dcR2(grandTotal) } };
+  }
+
+  // ── main flow ─────────────────────────────────────────────────────────
+  window.dcGenerate = async function(){
+    try{
+      dcSetStatus('Running diagnostics…', 'loading');
+      document.getElementById('dc-diag').style.display = 'none';
+      document.getElementById('dc-preview-wrap').style.display = 'none';
+      document.getElementById('dc-btn-dl').disabled = true;
+      dcOutputBlob = null;
+
+      var storeRows = dcParseStore();
+      var billingRows = dcParseBilling();
+      var issues = dcRunDiagnostics(storeRows, billingRows);
+      dcRenderDiagnostics(issues);
+
+      if (issues.length){
+        dcSetStatus('✗ ' + issues.length + ' issue(s) found — fix the data and re-upload.', 'err');
+        return;
+      }
+      if (!billingRows.length){
+        dcRenderDiagnostics([{label:'NO DATA', reason:'No data rows found in billing file.', fix:'Confirm the billing file has rows under the "Client ID" header.'}]);
+        dcSetStatus('✗ No data rows found in billing file.', 'err');
+        return;
+      }
+
+      var built = dcBuildGroups(storeRows, billingRows);
+      var period = dcPeriodLabel();
+      var fileName = 'DNSI_' + period.replace(/\s+/g,'_') + '.xlsx';
+      var wbResult = await dcBuildWorkbook(built.groups, period);
+      dcOutputBlob = wbResult.blob;
+      dcOutputFileName = fileName;
+      dcPlanGroups = built.groups;
+      dcTotals = { storeCount: built.totalStores, planCount: Object.keys(built.groups).length, period: period, vatEx: wbResult.totals.totalVatEx,
+        vat12: wbResult.totals.total12, ewt2: wbResult.totals.totalEwt, netTotal: wbResult.totals.totalNetAll, grandTotal: wbResult.totals.grandTotal };
+
+      dcRenderPreview(built.groups, fileName);
+      document.getElementById('dc-btn-dl').disabled = false;
+      dcSetStatus('✓ Generated — ' + built.totalStores + ' stores, ₱' + dcFmt(dcTotals.grandTotal) + ' grand total', 'ok');
+    } catch(ex){
+      dcSetStatus('Error: ' + ex.message, 'err');
+      console.error(ex);
+    }
+  };
+
+  window.dcDownload = function(){
+    if (!dcOutputBlob) return;
+    var url = URL.createObjectURL(dcOutputBlob), a = document.createElement('a');
+    a.href = url; a.download = dcOutputFileName;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1000);
+
+    saveToDB({
+      provider: 'DataConnect',
+      billing_period: dcTotals.period,
+      plans: Object.keys(dcPlanGroups).sort().join(','),
+      no_of_active_lines: dcTotals.storeCount,
+      vat_exclusive: dcTotals.vatEx,
+      vat_12: dcTotals.vat12,
+      ewt_2: dcTotals.ewt2,
+      net_total: dcTotals.netTotal,
+      grand_total: dcTotals.grandTotal,
+      row_details: Object.keys(dcPlanGroups).reduce(function(acc, price){
+        dcPlanGroups[price].forEach(function(r){ acc.push({ account_no:r.accNo, store_name:r.storeName, plan:'PSC PLAN '+price, vat_exclusive:r.vatEx, vat_12:r.vat12, ewt_2:r.ewt2, net_total:r.total }); });
+        return acc;
+      }, [])
+    });
+  };
+
+  window.dcReset = function(){
+    dcBillingWB = null; dcStoreWB = null; dcOutputBlob = null; dcOutputFileName = null; dcPlanGroups = null; dcTotals = null;
+    ['dc-box-billing','dc-box-store'].forEach(function(id){ document.getElementById(id).classList.remove('filled','drag-over'); });
+    ['dc-name-billing','dc-name-store'].forEach(function(id){ document.getElementById(id).textContent=''; });
+    ['dc-file-billing','dc-file-store'].forEach(function(id){ document.getElementById(id).value=''; });
+    document.getElementById('dc-month').value = '';
+    document.getElementById('dc-year').value = String(new Date().getFullYear());
+    document.getElementById('dc-btn-gen').disabled = true;
+    document.getElementById('dc-btn-dl').disabled = true;
+    document.getElementById('dc-diag').style.display = 'none';
+    document.getElementById('dc-preview-wrap').style.display = 'none';
+    dcSetStatus('Upload both files to get started.');
+    dcCheckReady();
+  };
+
+})();
+
+// ── Supabase persistence ────────────────────────────────────────────────
+const SB_URL = 'https://thjcmkvcqnkowbdkjzzb.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRoamNta3ZjcW5rb3diZGtqenpiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE2NjczNzEsImV4cCI6MjA5NzI0MzM3MX0.lSq-DTp9E4_yHXHGyfqtBoFkVDC4o_zN7DgvGsx3tWk';
+const SB_HEADERS = { 'Content-Type': 'application/json', 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
+
+async function saveToDB(payload) {
+  try {
+    const res = await fetch(SB_URL + '/rest/v1/billing_runs?on_conflict=provider,billing_period,plans', {
+      method: 'POST',
+      headers: { ...SB_HEADERS, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) { console.warn('[Supabase] Save failed:', await res.text()); return false; }
+    return true;
+  } catch (e) { console.warn('[Supabase] Network error:', e.message); return false; }
+}
+</script>
+</body>
+</html>
