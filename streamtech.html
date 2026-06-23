@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Streamtech Billing Generator</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+(function(){
+  var cdns=[
+    'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js',
+    'https://unpkg.com/xlsx-js-style@1.2.0/dist/xlsx.bundle.js'
+  ];
+  var i=0;
+  function tryNext(){
+    if(i>=cdns.length){console.warn('xlsx-js-style failed to load');return;}
+    var s=document.createElement('script');s.src=cdns[i++];
+    s.onload=function(){window.XLSXStyle=window.XLSXStyle||window.XLSX;};
+    s.onerror=function(){tryNext();};
+    document.head.appendChild(s);
+  }
+  tryNext();
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+.st-page-wrap{display:flex;justify-content:center;padding:40px 16px}
+
+#panel-streamtech{
+  --st-border:#eaecf0;
+  --st-label:#6b7280;
+  --st-text:#1c1d21;
+  --st-muted:#6b7280;
+  --st-green:#10b981;
+  --st-green-bg:#ecfdf5;
+  --st-green-border:#a7f3d0;
+  --st-green-text:#047857;
+  --st-red:#ef4444;
+  --st-red-bg:#fef2f2;
+  --st-red-border:#fecaca;
+  --st-red-text:#b91c1c;
+  --st-amber-bg:#fffbeb;
+  --st-amber-border:#fde68a;
+  --st-amber-text:#92400e;
+  --st-blue:#1a56db;
+  --st-blue-hover:#1544b0;
+  --st-toolbar-bg:#f6f7f9;
+  --st-mono:'DM Mono',monospace;
+  width:100%;max-width:660px;
+  color:var(--st-text);
+}
+#panel-streamtech .st-card{background:#fff;border:1px solid var(--st-border);border-radius:14px;padding:1.5rem;box-shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04)}
+#panel-streamtech .st-card-header{margin-bottom:20px}
+#panel-streamtech .st-card-title{font-size:18px;font-weight:700;letter-spacing:-.2px}
+#panel-streamtech .st-card-sub{font-size:12.5px;color:var(--st-muted);margin-top:3px;line-height:1.5}
+
+#panel-streamtech .st-section-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;color:var(--st-label);margin-bottom:8px}
+
+#panel-streamtech .st-upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+#panel-streamtech .st-upload-box{position:relative;border:1.5px dashed var(--st-border);border-radius:10px;padding:18px 14px;text-align:center;cursor:pointer;transition:all .15s;display:flex;flex-direction:column;align-items:center;gap:3px;background:#fff}
+#panel-streamtech .st-upload-box:hover{border-color:#9ca3af}
+#panel-streamtech .st-upload-box.filled{border-style:solid;border-color:var(--st-green);background:var(--st-green-bg)}
+#panel-streamtech .st-upload-box.drag-over{border-color:var(--st-blue);background:#eff6ff}
+#panel-streamtech .st-upload-box input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+#panel-streamtech .st-upload-icon{font-size:22px;color:#9ca3af;margin-bottom:2px}
+#panel-streamtech .st-upload-box.filled .st-upload-icon{color:var(--st-green)}
+#panel-streamtech .st-upload-label{font-size:13px;font-weight:600;color:var(--st-text)}
+#panel-streamtech .st-upload-hint{font-size:10.5px;color:#9ca3af;margin-top:1px}
+#panel-streamtech .st-upload-filename{font-family:var(--st-mono);font-size:11px;color:var(--st-green-text);word-break:break-all;display:none;margin-top:2px}
+#panel-streamtech .st-upload-box.filled .st-upload-filename{display:block}
+#panel-streamtech .st-upload-box.filled .st-upload-hint{display:none}
+#panel-streamtech .st-req-tag{position:absolute;top:8px;right:8px;font-size:9px;font-weight:700;color:var(--st-red);background:var(--st-red-bg);padding:2px 7px;border-radius:8px;text-transform:uppercase;letter-spacing:.4px}
+#panel-streamtech .st-upload-box.filled .st-req-tag{display:none}
+
+#panel-streamtech .st-period-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+#panel-streamtech .st-select{width:100%;padding:9px 10px;border:1px solid var(--st-border);border-radius:8px;font-size:13px;color:var(--st-text);background:#fff;font-family:inherit}
+#panel-streamtech .st-select:focus{outline:none;border-color:var(--st-blue)}
+
+#panel-streamtech .st-btn-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px}
+#panel-streamtech .st-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 10px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid transparent;font-family:inherit;transition:all .15s}
+#panel-streamtech .st-btn-primary{background:var(--st-blue);color:#fff}
+#panel-streamtech .st-btn-primary:hover:not(:disabled){background:var(--st-blue-hover)}
+#panel-streamtech .st-btn-primary:disabled{opacity:.45;cursor:not-allowed}
+#panel-streamtech .st-btn-ghost{background:transparent;color:var(--st-muted);border-color:var(--st-border)}
+#panel-streamtech .st-btn-ghost:hover:not(:disabled){border-color:#9ca3af;color:var(--st-text)}
+#panel-streamtech .st-btn-ghost:disabled{opacity:.45;cursor:not-allowed}
+
+#panel-streamtech .st-status{font-family:var(--st-mono);font-size:12px;padding:9px 12px;border-radius:8px;border:1px solid var(--st-border);color:var(--st-muted);background:#fafafa;margin-bottom:16px;transition:all .15s}
+#panel-streamtech .st-status.loading{background:var(--st-amber-bg);border-color:var(--st-amber-border);color:var(--st-amber-text)}
+#panel-streamtech .st-status.ok{background:var(--st-green-bg);border-color:var(--st-green-border);color:var(--st-green-text)}
+#panel-streamtech .st-status.err{background:var(--st-red-bg);border-color:var(--st-red-border);color:var(--st-red-text)}
+
+#panel-streamtech .st-diag-box{border-radius:10px;padding:14px 16px;margin-bottom:16px;border:1px solid}
+#panel-streamtech .st-diag-box.ok{background:var(--st-green-bg);border-color:var(--st-green-border)}
+#panel-streamtech .st-diag-box.bad{background:var(--st-red-bg);border-color:var(--st-red-border)}
+#panel-streamtech .st-diag-head{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700}
+#panel-streamtech .st-diag-box.ok .st-diag-head{color:var(--st-green-text)}
+#panel-streamtech .st-diag-box.bad .st-diag-head{color:var(--st-red-text)}
+#panel-streamtech .st-diag-list{margin-top:10px;display:flex;flex-direction:column;gap:10px;max-height:220px;overflow-y:auto}
+#panel-streamtech .st-diag-item{padding-top:8px;border-top:1px solid rgba(0,0,0,.06)}
+#panel-streamtech .st-diag-item:first-child{border-top:none;padding-top:0}
+#panel-streamtech .st-diag-label{font-family:var(--st-mono);font-weight:700;font-size:11.5px;color:var(--st-red-text)}
+#panel-streamtech .st-diag-reason{font-size:12px;color:#57606a;margin-top:2px}
+#panel-streamtech .st-diag-fix{font-size:12px;color:#6b7280;margin-top:2px}
+#panel-streamtech .st-diag-fix b{color:var(--st-text)}
+
+#panel-streamtech .st-preview-wrap{border:1px solid var(--st-border);border-radius:10px;overflow:hidden}
+#panel-streamtech .st-preview-toolbar{display:flex;align-items:center;justify-content:space-between;background:var(--st-toolbar-bg);padding:8px 12px;font-size:11.5px;color:var(--st-muted);gap:8px}
+#panel-streamtech .st-preview-toolbar .st-pt-name{display:flex;align-items:center;gap:6px;color:var(--st-text);font-weight:600}
+#panel-streamtech .st-preview-scroll{max-height:300px;overflow:auto}
+#panel-streamtech .st-preview-table{width:100%;border-collapse:collapse;font-family:var(--st-mono);font-size:11.5px}
+#panel-streamtech .st-preview-table td,#panel-streamtech .st-preview-table th{padding:6px 10px;border-bottom:1px solid var(--st-border);white-space:nowrap}
+#panel-streamtech .st-row-plan td{background:var(--st-toolbar-bg);font-weight:600;color:var(--st-text)}
+#panel-streamtech .st-row-hdr th{background:#fff;color:var(--st-muted);font-weight:600;text-align:left}
+#panel-streamtech .st-row-hdr th.st-r{text-align:right}
+#panel-streamtech .st-row-data td{background:#fff;color:var(--st-text)}
+#panel-streamtech .st-row-data td.st-r{text-align:right}
+#panel-streamtech .st-row-sub td{background:var(--st-toolbar-bg);font-weight:600}
+#panel-streamtech .st-row-sub td.st-r{text-align:right}
+#panel-streamtech .st-row-grand td{background:var(--st-toolbar-bg);font-weight:600}
+</style>
+</head>
+<body>
+<div class="st-page-wrap">
+<div id="panel-streamtech">
+  <div class="st-card">
+    <div class="st-card-header">
+      <div class="st-card-title">Streamtech</div>
+      <div class="st-card-sub">Streamtech System Technologies, Inc. monthly billing — matches Apollo accounts to store data and generates a VAT/EWT formatted Excel.</div>
+    </div>
+
+    <div class="st-section-label">Files</div>
+    <div class="st-upload-grid">
+      <label class="st-upload-box" id="st-box-apollo">
+        <input type="file" id="st-file-apollo" accept=".xlsx,.xls">
+        <span class="st-req-tag">Required</span>
+        <i class="ti ti-cloud-upload st-upload-icon"></i>
+        <span class="st-upload-label">Apollo Accounts</span>
+        <span class="st-upload-hint">Sheet "Accounts" · Customer ID, MSF</span>
+        <span class="st-upload-filename" id="st-name-apollo"></span>
+      </label>
+      <label class="st-upload-box" id="st-box-store">
+        <input type="file" id="st-file-store" accept=".xlsx,.xls">
+        <span class="st-req-tag">Required</span>
+        <i class="ti ti-cloud-upload st-upload-icon"></i>
+        <span class="st-upload-label">Store Data</span>
+        <span class="st-upload-hint">Sheet "Sheet1" · Account No, Store ID/Name</span>
+        <span class="st-upload-filename" id="st-name-store"></span>
+      </label>
+    </div>
+
+    <div class="st-section-label">Billing Period</div>
+    <div class="st-period-grid">
+      <select class="st-select" id="st-month"></select>
+      <select class="st-select" id="st-year"></select>
+    </div>
+
+    <div class="st-btn-row">
+      <button class="st-btn st-btn-primary" id="st-btn-gen" disabled onclick="stGenerate()"><i class="ti ti-player-play"></i> Generate Output</button>
+      <button class="st-btn st-btn-ghost" id="st-btn-dl" disabled onclick="stDownload()"><i class="ti ti-download"></i> Download .xlsx</button>
+      <button class="st-btn st-btn-ghost" id="st-btn-reset" onclick="stReset()"><i class="ti ti-refresh"></i> Reset</button>
+    </div>
+
+
+    <div id="st-diag" style="display:none"></div>
+    <div id="st-preview-wrap" style="display:none"></div>
+  </div>
+</div>
+</div>
+
+<script>
+(function(){
+
+  // ── state ──────────────────────────────────────────────────────────────
+  var stApolloWB = null, stStoreWB = null;
+  var stOutputBlob = null, stOutputFileName = null;
+  var stTableData = null, stTotals = null, stMonthLabel = null;
+
+  var PLAN_LABEL = 'PSC PLAN 999 10Mbps';
+
+  // ── period dropdowns ──────────────────────────────────────────────────
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  (function initPeriod(){
+    var mSel = document.getElementById('st-month');
+    mSel.innerHTML = '<option value="">Select month</option>' + MONTHS.map(function(m){return '<option value="'+m+'">'+m+'</option>';}).join('');
+    var ySel = document.getElementById('st-year');
+    var curY = new Date().getFullYear();
+    var opts = '';
+    for (var y = 2020; y <= curY + 1; y++) opts += '<option value="'+y+'"'+(y===curY?' selected':'')+'>'+y+'</option>';
+    ySel.innerHTML = opts;
+    mSel.addEventListener('change', stCheckReady);
+    ySel.addEventListener('change', stCheckReady);
+  })();
+
+  function stPeriodLabel(){
+    var m = document.getElementById('st-month').value;
+    var y = document.getElementById('st-year').value;
+    return m && y ? (m + ' ' + y) : '';
+  }
+
+  // ── helpers ───────────────────────────────────────────────────────────
+  function stFmt(v){ return isNaN(v) ? '0.00' : Number(v).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function stR2(n){ return Math.round((Number(n)||0)*100)/100; }
+  function stEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];}); }
+
+  function stSetStatus(msg, type){
+    var el = document.getElementById('st-status');
+    el.textContent = msg;
+    el.className = 'st-status' + (type ? ' ' + type : '');
+  }
+
+  function stCheckReady(){
+    var btn = document.getElementById('st-btn-gen');
+    btn.disabled = !(stApolloWB && stStoreWB && stPeriodLabel());
+  }
+
+  // ── file loading ──────────────────────────────────────────────────────
+  function stLoadFile(inputId, boxId, nameId, cb){
+    var inp = document.getElementById(inputId), box = document.getElementById(boxId), nm = document.getElementById(nameId);
+    inp.addEventListener('change', function(e){
+      var f = e.target.files[0]; if (!f) return;
+      stSetStatus('Reading ' + f.name + '…', 'loading');
+      var r = new FileReader();
+      r.onload = function(ev){
+        try{
+          var wb = XLSX.read(new Uint8Array(ev.target.result), {type:'array'});
+          cb(wb);
+          nm.textContent = f.name;
+          box.classList.add('filled');
+          stCheckReady();
+          stSetStatus('Files ready. Click Generate Output.');
+        } catch(ex){ stSetStatus('Error reading ' + f.name + ': ' + ex.message, 'err'); }
+      };
+      r.readAsArrayBuffer(f);
+    });
+    box.addEventListener('dragover', function(e){ e.preventDefault(); box.classList.add('drag-over'); });
+    box.addEventListener('dragleave', function(){ box.classList.remove('drag-over'); });
+    box.addEventListener('drop', function(e){
+      e.preventDefault(); box.classList.remove('drag-over');
+      var f = e.dataTransfer.files[0]; if (!f) return;
+      try{ var dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files; } catch(x){}
+      inp.dispatchEvent(new Event('change'));
+    });
+  }
+  stLoadFile('st-file-apollo','st-box-apollo','st-name-apollo', function(wb){ stApolloWB = wb; });
+  stLoadFile('st-file-store','st-box-store','st-name-store', function(wb){ stStoreWB = wb; });
+
+  // ── sheet helpers ─────────────────────────────────────────────────────
+  function stFindSheet(wb, sheetName){
+    for (var i=0;i<wb.SheetNames.length;i++){ if (wb.SheetNames[i].toLowerCase()===sheetName.toLowerCase()) return wb.Sheets[wb.SheetNames[i]]; }
+    for (var i=0;i<wb.SheetNames.length;i++){ if (wb.SheetNames[i].toLowerCase().indexOf(sheetName.toLowerCase())>-1) return wb.Sheets[wb.SheetNames[i]]; }
+    return wb.Sheets[wb.SheetNames[0]];
+  }
+  function stColIdx(hdrs, pats){
+    for (var i=0;i<hdrs.length;i++){
+      var h = String(hdrs[i]||'').toLowerCase().trim();
+      for (var p of pats){ if (h===p.toLowerCase() || h.indexOf(p.toLowerCase())>-1) return i; }
+    }
+    return -1;
+  }
+
+  // ── raw parsing ───────────────────────────────────────────────────────
+  function stParseApollo(){
+    var sheet = stFindSheet(stApolloWB, 'Accounts');
+    var rows = XLSX.utils.sheet_to_json(sheet, {header:1, defval:null});
+    if (!rows.length) throw new Error('Apollo Accounts sheet is empty.');
+    var hdrIdx = 0, hdrs = rows[0];
+    var cId = stColIdx(hdrs, ['customer id']), cMsf = stColIdx(hdrs, ['msf']);
+    if (cId<0 || cMsf<0) throw new Error('Could not find "Customer ID" / "MSF" columns in Apollo Accounts sheet.');
+    var out = [];
+    for (var i=1;i<rows.length;i++){
+      var r = rows[i]; if (!r || r.every(function(v){return v==null||v==='';})) continue;
+      var cust = r[cId]!=null ? String(r[cId]).trim() : '';
+      var msf = r[cMsf]!=null ? Number(r[cMsf]) : NaN;
+      out.push({ rowNum:i+1, customerId:cust, msf:msf });
+    }
+    return out;
+  }
+
+  function stParseStore(){
+    var sheet = stFindSheet(stStoreWB, 'Sheet1');
+    var rows = XLSX.utils.sheet_to_json(sheet, {header:1, defval:null});
+    if (!rows.length) return [];
+    var hdrs = rows[0];
+    var cAcc = stColIdx(hdrs, ['account number','account no']), cSid = stColIdx(hdrs, ['store id']), cSnm = stColIdx(hdrs, ['store name']);
+    var startRow = (cAcc<0 && cSid<0 && cSnm<0) ? 0 : 1;
+    if (cAcc<0) cAcc = 0; if (cSid<0) cSid = 1; if (cSnm<0) cSnm = 2;
+    var out = [];
+    for (var i=startRow;i<rows.length;i++){
+      var r = rows[i]; if (!r || r.every(function(v){return v==null||v==='';})) continue;
+      var acc = r[cAcc]!=null ? String(r[cAcc]).trim() : '';
+      var sid = r[cSid]!=null ? String(r[cSid]).trim() : '';
+      var snm = r[cSnm]!=null ? String(r[cSnm]).trim() : '';
+      if (!acc) continue;
+      out.push({ rowNum:i+1, accountNo:acc, storeId:sid, storeName:snm });
+    }
+    return out;
+  }
+
+  // ── diagnostics ───────────────────────────────────────────────────────
+  function stRunDiagnostics(accRows, storeRows){
+    var issues = [];
+
+    // 1. Missing required fields (store)
+    var missingStore = storeRows.filter(function(r){ return !r.accountNo || !r.storeName; });
+    if (missingStore.length) issues.push({
+      label: 'MISSING STORE FIELDS',
+      reason: missingStore.length + ' store row(s) missing Account Number or Store Name (rows: ' + missingStore.slice(0,8).map(function(r){return r.rowNum;}).join(', ') + (missingStore.length>8?'…':'') + ').',
+      fix: 'Fill in the missing Account Number / Store Name in the store data file, then re-upload.'
+    });
+
+    // 2. Duplicate account numbers in store data
+    var storeAccCount = {};
+    storeRows.forEach(function(r){ storeAccCount[r.accountNo] = (storeAccCount[r.accountNo]||0)+1; });
+    var dupStore = Object.keys(storeAccCount).filter(function(a){ return storeAccCount[a]>1; });
+    if (dupStore.length) issues.push({
+      label: 'DUPLICATE STORE ACCOUNTS',
+      reason: dupStore.length + ' account number(s) appear more than once in store data: ' + dupStore.slice(0,8).join(', ') + (dupStore.length>8?'…':'') + '.',
+      fix: 'Remove or merge the duplicate rows in the store data file so each account appears once.'
+    });
+
+    // 3. Missing required fields (Apollo accounts)
+    var missingAcc = accRows.filter(function(r){ return !r.customerId; });
+    if (missingAcc.length) issues.push({
+      label: 'MISSING ACCOUNT FIELDS',
+      reason: missingAcc.length + ' Apollo account row(s) missing Customer ID (rows: ' + missingAcc.slice(0,8).map(function(r){return r.rowNum;}).join(', ') + (missingAcc.length>8?'…':'') + ').',
+      fix: 'Fill in the missing Customer ID in the Apollo Accounts file, then re-upload.'
+    });
+
+    // 4. Duplicate billing entries (same Customer ID twice)
+    var accCount = {};
+    accRows.forEach(function(r){ if (r.customerId) accCount[r.customerId]=(accCount[r.customerId]||0)+1; });
+    var dupAcc = Object.keys(accCount).filter(function(a){ return accCount[a]>1; });
+    if (dupAcc.length) issues.push({
+      label: 'DUPLICATE BILLING ENTRIES',
+      reason: dupAcc.length + ' Customer ID(s) appear more than once in the Apollo Accounts file: ' + dupAcc.slice(0,8).join(', ') + (dupAcc.length>8?'…':'') + '.',
+      fix: 'Remove the duplicate row(s) for these accounts before re-uploading.'
+    });
+
+    // 5. Zero/negative/non-numeric MSF
+    var badMsf = accRows.filter(function(r){ return isNaN(r.msf) || r.msf<=0; });
+    if (badMsf.length) issues.push({
+      label: 'INVALID MSF AMOUNTS',
+      reason: badMsf.length + ' account row(s) have a zero, negative, or non-numeric MSF amount (rows: ' + badMsf.slice(0,8).map(function(r){return r.rowNum;}).join(', ') + (badMsf.length>8?'…':'') + ').',
+      fix: 'Correct the MSF amount for these rows in the Apollo Accounts file.'
+    });
+
+    // 6. Unmatched billing entries (no store match)
+    var storeMap = {};
+    storeRows.forEach(function(r){ storeMap[r.accountNo] = r; });
+    var unmatched = accRows.filter(function(r){ return r.customerId && !storeMap[r.customerId]; });
+    if (unmatched.length) issues.push({
+      label: 'UNMATCHED BILLING ENTRIES',
+      reason: unmatched.length + ' Customer ID(s) have no matching store record: ' + unmatched.slice(0,8).map(function(r){return r.customerId;}).join(', ') + (unmatched.length>8?'…':'') + '.',
+      fix: 'Add these accounts to the store data file, or confirm the account numbers match between files.'
+    });
+
+    // 7. Stores with no billing entry
+    var billedAcc = {};
+    accRows.forEach(function(r){ if (r.customerId) billedAcc[r.customerId]=true; });
+    var noBilling = storeRows.filter(function(r){ return !billedAcc[r.accountNo]; });
+    if (noBilling.length) issues.push({
+      label: 'STORES WITH NO BILLING',
+      reason: noBilling.length + ' store account(s) have no corresponding billing entry this period: ' + noBilling.slice(0,8).map(function(r){return r.accountNo;}).join(', ') + (noBilling.length>8?'…':'') + '.',
+      fix: 'Confirm whether these stores should be billed this period, or remove them from store data if inactive.'
+    });
+
+    return issues;
+  }
+
+  function stRenderDiagnostics(issues){
+    var el = document.getElementById('st-diag');
+    if (!issues.length){
+      el.innerHTML = '<div class="st-diag-box ok"><div class="st-diag-head"><i class="ti ti-circle-check"></i> No issues found — ready to download</div></div>';
+    } else {
+      el.innerHTML = '<div class="st-diag-box bad"><div class="st-diag-head"><i class="ti ti-circle-x"></i> ' + issues.length + ' issue(s) found — cause + fix shown below</div>' +
+        '<div class="st-diag-list">' + issues.map(function(it){
+          return '<div class="st-diag-item"><div class="st-diag-label">' + stEsc(it.label) + '</div>' +
+            '<div class="st-diag-reason">' + stEsc(it.reason) + '</div>' +
+            '<div class="st-diag-fix"><b>Fix:</b> ' + stEsc(it.fix) + '</div></div>';
+        }).join('') + '</div></div>';
+    }
+    el.style.display = 'block';
+  }
+
+  // ── build report (one fixed plan group) ───────────────────────────────
+  function stBuildReport(accRows, storeRows){
+    var sMap = {};
+    storeRows.forEach(function(r){ sMap[r.accountNo] = r; });
+    var rows = accRows.map(function(a){
+      var s = sMap[a.customerId] || {storeId:'', storeName:'—'};
+      var ve = stR2(a.msf/1.12), vt = stR2(ve*0.12), ew = stR2(ve*0.02), tot = stR2(ve+vt-ew);
+      return { accountNo:a.customerId, storeId:s.storeId||'', storeName:s.storeName||'—', vatEx:ve, vat:vt, ewt:ew, total:tot, msf:a.msf };
+    });
+    rows.sort(function(a,b){ return a.accountNo.localeCompare(b.accountNo); });
+    rows.forEach(function(r,i){ r.no = i+1; });
+    var sv=0,svt=0,sew=0,st=0,sm=0;
+    rows.forEach(function(r){ sv+=r.vatEx; svt+=r.vat; sew+=r.ewt; st+=r.total; sm+=r.msf; });
+    return { rows: rows, totals: { sumVatEx:stR2(sv), sumVat:stR2(svt), sumEwt:stR2(sew), sumTotal:stR2(st), grossTotal:stR2(sv+svt), sumMsf:stR2(sm) } };
+  }
+
+  // ── preview rendering ──────────────────────────────────────────────────
+  function stRenderPreview(rows, totals, fileName){
+    var html = '<div class="st-preview-wrap"><div class="st-preview-toolbar">' +
+      '<span class="st-pt-name"><i class="ti ti-table"></i> ' + stEsc(fileName) + '</span>' +
+      '<span>scroll to see all rows</span></div><div class="st-preview-scroll"><table class="st-preview-table"><tbody>';
+    html += '<tr class="st-row-plan"><td colspan="9">' + stEsc(PLAN_LABEL) + '</td></tr>';
+    html += '<tr class="st-row-hdr"><th>#</th><th>Account No.</th><th>Store ID</th><th>Store Name</th>' +
+      '<th class="st-r">VAT Ex</th><th class="st-r">12% VAT</th><th class="st-r">2% EWT</th><th class="st-r">Total</th><th class="st-r">MSF</th></tr>';
+    rows.forEach(function(r){
+      html += '<tr class="st-row-data"><td>' + r.no + '</td><td>' + stEsc(r.accountNo) + '</td><td>' + stEsc(r.storeId) + '</td><td>' + stEsc(r.storeName) + '</td>' +
+        '<td class="st-r">' + stFmt(r.vatEx) + '</td><td class="st-r">' + stFmt(r.vat) + '</td><td class="st-r">' + stFmt(r.ewt) + '</td><td class="st-r">' + stFmt(r.total) + '</td><td class="st-r">' + stFmt(r.msf) + '</td></tr>';
+    });
+    html += '<tr class="st-row-sub"><td colspan="4" class="st-r">Subtotal</td><td class="st-r">' + stFmt(totals.sumVatEx) + '</td><td class="st-r">' + stFmt(totals.sumVat) + '</td><td class="st-r">' + stFmt(totals.sumEwt) + '</td><td class="st-r">' + stFmt(totals.sumTotal) + '</td><td class="st-r"></td></tr>';
+    html += '<tr class="st-row-grand"><td colspan="4" class="st-r">Total</td><td class="st-r">' + stFmt(totals.grossTotal) + '</td><td colspan="3"></td></tr>';
+    html += '</tbody></table></div></div>';
+    document.getElementById('st-preview-wrap').innerHTML = html;
+    document.getElementById('st-preview-wrap').style.display = 'block';
+  }
+
+  // ── output workbook ───────────────────────────────────────────────────
+  function stBuildExcel(rows, tot, monthLabel){
+    var XS = window.XLSXStyle || window.XLSX;
+    var wb = XS.utils.book_new();
+    var ws = {};
+    var NCOLS = 9;
+    var T = {style:'thin', color:{rgb:'000000'}};
+    var bAll = {top:T,bottom:T,left:T,right:T};
+    var bNone = {};
+    function s(bold,align,numFmt,border){ return {fill:{patternType:'solid',fgColor:{rgb:'FFFFFF'}}, font:{name:'Arial',sz:12,bold:!!bold,color:{rgb:'000000'}}, alignment:{horizontal:align||'center',vertical:'center'}, border:border||bNone, numFmt:numFmt||'General'}; }
+    function sc(v,bold,align,numFmt,border){ return {v:v==null?'':v, t:'s', s:s(bold,align,numFmt,border)}; }
+    function nc(v,bold,border){ return {v:v, t:'n', s:s(bold,'center','#,##0.00',border)}; }
+    function ec(){ return {v:'', t:'s', s:s(false,'center','General',bNone)}; }
+    ws['A1'] = sc('Streamtech System Technologies, Inc.', true, 'left');
+    ws['A2'] = sc(monthLabel, true, 'left');
+    ws['A3'] = ec();
+    ws['A4'] = sc(PLAN_LABEL, true, 'left');
+    for (var c=1;c<NCOLS;c++){ ws[XS.utils.encode_cell({r:0,c:c})]=ec(); ws[XS.utils.encode_cell({r:1,c:c})]=ec(); ws[XS.utils.encode_cell({r:2,c:c})]=ec(); ws[XS.utils.encode_cell({r:3,c:c})]=ec(); }
+    var hdrs = ['No.','Account No.','Store ID','Store Name','VAT Ex','12% VAT','2% EWT','Total',null];
+    for (var c=0;c<NCOLS;c++) ws[XS.utils.encode_cell({r:4,c:c})] = sc(hdrs[c]||'', true, 'center', 'General', bAll);
+    for (var i=0;i<rows.length;i++){
+      var r = rows[i], R = 5+i;
+      ws[XS.utils.encode_cell({r:R,c:0})] = sc(String(r.no), false, 'center', 'General', bAll);
+      ws[XS.utils.encode_cell({r:R,c:1})] = sc(r.accountNo, false, 'center', 'General', bAll);
+      ws[XS.utils.encode_cell({r:R,c:2})] = sc(r.storeId||'', false, 'center', 'General', bAll);
+      ws[XS.utils.encode_cell({r:R,c:3})] = sc(r.storeName||'', false, 'center', 'General', bAll);
+      ws[XS.utils.encode_cell({r:R,c:4})] = nc(+r.vatEx.toFixed(2), false, bAll);
+      ws[XS.utils.encode_cell({r:R,c:5})] = nc(+r.vat.toFixed(2), false, bAll);
+      ws[XS.utils.encode_cell({r:R,c:6})] = nc(+r.ewt.toFixed(2), false, bAll);
+      ws[XS.utils.encode_cell({r:R,c:7})] = nc(+r.total.toFixed(2), false, bAll);
+      ws[XS.utils.encode_cell({r:R,c:8})] = nc(+r.msf.toFixed(2), false, bAll);
+    }
+    var SR = 5+rows.length, TR = SR+1;
+    ws[XS.utils.encode_cell({r:SR,c:0})] = sc('Subtotal', true, 'center', 'General', bAll);
+    for (var c=1;c<4;c++) ws[XS.utils.encode_cell({r:SR,c:c})] = ec();
+    ws[XS.utils.encode_cell({r:SR,c:4})] = nc(+tot.sumVatEx.toFixed(2), true, bAll);
+    ws[XS.utils.encode_cell({r:SR,c:5})] = nc(+tot.sumVat.toFixed(2), true, bAll);
+    ws[XS.utils.encode_cell({r:SR,c:6})] = nc(+tot.sumEwt.toFixed(2), true, bAll);
+    ws[XS.utils.encode_cell({r:SR,c:7})] = nc(+tot.sumTotal.toFixed(2), true, bAll);
+    ws[XS.utils.encode_cell({r:SR,c:8})] = ec();
+    ws[XS.utils.encode_cell({r:TR,c:0})] = sc('Total', true, 'center', 'General', bAll);
+    for (var c=1;c<4;c++) ws[XS.utils.encode_cell({r:TR,c:c})] = ec();
+    ws[XS.utils.encode_cell({r:TR,c:4})] = nc(+tot.grossTotal.toFixed(2), true, bAll);
+    for (var c=5;c<NCOLS;c++) ws[XS.utils.encode_cell({r:TR,c:c})] = ec();
+    for (var c=0;c<NCOLS;c++) ws[XS.utils.encode_cell({r:TR+1,c:c})] = ec();
+    ws['!ref'] = XS.utils.encode_range({s:{r:0,c:0}, e:{r:TR+1,c:NCOLS-1}});
+    ws['!merges'] = [
+      {s:{r:0,c:0},e:{r:0,c:8}},{s:{r:1,c:0},e:{r:1,c:8}},{s:{r:2,c:0},e:{r:2,c:8}},{s:{r:3,c:0},e:{r:3,c:8}},
+      {s:{r:SR,c:0},e:{r:SR,c:3}},{s:{r:TR,c:0},e:{r:TR,c:3}}
+    ];
+    ws['!cols'] = [{wch:5},{wch:18},{wch:10},{wch:34},{wch:14},{wch:12},{wch:12},{wch:14},{wch:12}];
+    XS.utils.book_append_sheet(wb, ws, (monthLabel||'Invoice').substring(0,31));
+    return wb;
+  }
+
+  // ── main flow ─────────────────────────────────────────────────────────
+  window.stGenerate = function(){
+    try{
+      stSetStatus('Running diagnostics…', 'loading');
+      document.getElementById('st-diag').style.display = 'none';
+      document.getElementById('st-preview-wrap').style.display = 'none';
+      document.getElementById('st-btn-dl').disabled = true;
+      stOutputBlob = null;
+
+      var accRows = stParseApollo();
+      var storeRows = stParseStore();
+      var issues = stRunDiagnostics(accRows, storeRows);
+      stRenderDiagnostics(issues);
+
+      if (issues.length){
+        stSetStatus('✗ ' + issues.length + ' issue(s) found — fix the data and re-upload.', 'err');
+        return;
+      }
+      if (!accRows.length){
+        stRenderDiagnostics([{label:'NO DATA', reason:'No data rows found in Apollo Accounts file.', fix:'Confirm the "Accounts" sheet has rows below the header.'}]);
+        stSetStatus('✗ No data rows found in Apollo Accounts file.', 'err');
+        return;
+      }
+
+      var report = stBuildReport(accRows, storeRows);
+      var period = stPeriodLabel();
+      var fileName = 'Streamtech_' + period.replace(/\s+/g,'_') + '.xlsx';
+
+      stTableData = report.rows; stTotals = report.totals; stMonthLabel = period;
+      var wb = stBuildExcel(report.rows, report.totals, period);
+      var XS = window.XLSXStyle || window.XLSX;
+      var wbout = XS.write(wb, {bookType:'xlsx', type:'array', cellStyles:true});
+      stOutputBlob = new Blob([wbout], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+      stOutputFileName = fileName;
+
+      stRenderPreview(report.rows, report.totals, fileName);
+      document.getElementById('st-btn-dl').disabled = false;
+      stSetStatus('✓ Generated — ' + report.rows.length + ' stores, ₱' + stFmt(report.totals.grossTotal) + ' grand total', 'ok');
+    } catch(ex){
+      stSetStatus('Error: ' + ex.message, 'err');
+      console.error(ex);
+    }
+  };
+
+  window.stDownload = function(){
+    if (!stOutputBlob) return;
+    var url = URL.createObjectURL(stOutputBlob), a = document.createElement('a');
+    a.href = url; a.download = stOutputFileName;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1000);
+
+    saveToDB({
+      provider: 'Streamtech',
+      billing_period: stMonthLabel,
+      plans: PLAN_LABEL,
+      no_of_active_lines: stTableData.length,
+      vat_exclusive: stTotals.sumVatEx,
+      vat_12: stTotals.sumVat,
+      ewt_2: stTotals.sumEwt,
+      net_total: stTotals.sumTotal,
+      grand_total: stTotals.grossTotal,
+      row_details: stTableData.map(function(r){ return { account_no:r.accountNo, store_name:r.storeName, plan:PLAN_LABEL, vat_exclusive:r.vatEx, vat_12:r.vat, ewt_2:r.ewt, net_total:r.total }; })
+    });
+  };
+
+  window.stReset = function(){
+    stApolloWB = null; stStoreWB = null; stOutputBlob = null; stOutputFileName = null; stTableData = null; stTotals = null; stMonthLabel = null;
+    ['st-box-apollo','st-box-store'].forEach(function(id){ document.getElementById(id).classList.remove('filled','drag-over'); });
+    ['st-name-apollo','st-name-store'].forEach(function(id){ document.getElementById(id).textContent=''; });
+    ['st-file-apollo','st-file-store'].forEach(function(id){ document.getElementById(id).value=''; });
+    document.getElementById('st-month').value = '';
+    document.getElementById('st-year').value = String(new Date().getFullYear());
+    document.getElementById('st-btn-gen').disabled = true;
+    document.getElementById('st-btn-dl').disabled = true;
+    document.getElementById('st-diag').style.display = 'none';
+    document.getElementById('st-preview-wrap').style.display = 'none';
+    stSetStatus('Upload both files to get started.');
+    stCheckReady();
+  };
+
+})();
+
+// ── Supabase persistence ────────────────────────────────────────────────
+const SB_URL = 'https://thjcmkvcqnkowbdkjzzb.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRoamNta3ZjcW5rb3diZGtqenpiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE2NjczNzEsImV4cCI6MjA5NzI0MzM3MX0.lSq-DTp9E4_yHXHGyfqtBoFkVDC4o_zN7DgvGsx3tWk';
+const SB_HEADERS = { 'Content-Type': 'application/json', 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
+
+async function saveToDB(payload) {
+  try {
+    const res = await fetch(SB_URL + '/rest/v1/billing_runs?on_conflict=provider,billing_period,plans', {
+      method: 'POST',
+      headers: { ...SB_HEADERS, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) { console.warn('[Supabase] Save failed:', await res.text()); return false; }
+    return true;
+  } catch (e) { console.warn('[Supabase] Network error:', e.message); return false; }
+}
+</script>
+</body>
+</html>

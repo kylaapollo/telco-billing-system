@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Edge Invoice Generator</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+#panel-dec{
+  --dec-blue:#1a56db;--dec-green:#15803d;--dec-green-bg:#ecfdf5;--dec-red:#dc2626;--dec-red-bg:#fef2f2;
+  --dec-amber:#92400e;--dec-amber-bg:#fffbeb;--dec-border:#eaecf0;--dec-gray:#6b7280;--dec-dark:#1c1d21;
+  --dec-mono:'DM Mono','Courier New',monospace;
+  max-width:660px;margin:0 auto;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:var(--dec-dark);
+}
+#panel-dec *{box-sizing:border-box}
+#panel-dec .dec-card{background:#fff;border:1px solid var(--dec-border);border-radius:14px;padding:1.5rem;box-shadow:0 1px 3px rgba(0,0,0,.04);margin-bottom:16px}
+#panel-dec h1{font-size:16px;font-weight:700;margin:0 0 2px}
+#panel-dec .dec-sub{font-size:12px;color:var(--dec-gray);margin-bottom:18px}
+#panel-dec .dec-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--dec-gray);margin-bottom:10px}
+
+#panel-dec .dec-upbox{border:1.5px dashed var(--dec-border);border-radius:10px;padding:16px 12px;text-align:center;cursor:pointer;position:relative;transition:.15s}
+#panel-dec .dec-upbox:hover{border-color:var(--dec-blue)}
+#panel-dec .dec-upbox.filled{border-style:solid;border-color:#16a34a;background:var(--dec-green-bg)}
+#panel-dec .dec-upbox input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#panel-dec .dec-upbox i{font-size:22px;color:#9ca3af;display:block;margin-bottom:6px}
+#panel-dec .dec-upbox.filled i{color:#16a34a}
+#panel-dec .dec-up-title{font-size:12.5px;font-weight:600}
+#panel-dec .dec-up-file{font-family:var(--dec-mono);font-size:10.5px;color:#16a34a;margin-top:4px;word-break:break-all}
+#panel-dec .dec-req{font-size:10.5px;color:var(--dec-red);margin-top:4px;font-weight:600}
+
+#panel-dec .dec-bp-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#panel-dec .dec-bp-grid select,#panel-dec .dec-field-input{width:100%;padding:9px 12px;border:1px solid var(--dec-border);border-radius:8px;font-size:13px;color:var(--dec-dark);font-family:inherit;background:#fff}
+#panel-dec .dec-bp-grid select:focus,#panel-dec .dec-field-input:focus{outline:none;border-color:var(--dec-blue)}
+#panel-dec .dec-field-hint{font-size:11px;color:#9ca3af;margin-top:6px}
+
+#panel-dec .dec-btn-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+#panel-dec .dec-btn{padding:10px 14px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:.15s}
+#panel-dec .dec-btn:disabled{opacity:.4;cursor:not-allowed}
+#panel-dec .dec-btn-primary{background:var(--dec-blue);color:#fff}
+#panel-dec .dec-btn-primary:hover:not(:disabled){background:#1543ad}
+#panel-dec .dec-btn-ghost{background:transparent;color:var(--dec-gray);border:1px solid var(--dec-border)}
+#panel-dec .dec-btn-ghost:hover:not(:disabled){color:var(--dec-dark);border-color:#cbd5e1}
+
+#panel-dec .dec-status{font-family:var(--dec-mono);font-size:12px;color:var(--dec-gray);margin-bottom:6px}
+#panel-dec .dec-status.busy{color:#b45309}
+#panel-dec .dec-status.ok{color:var(--dec-green)}
+#panel-dec .dec-status.err{color:var(--dec-red)}
+
+#panel-dec .dec-diag-box{display:none;border-radius:10px;padding:14px 16px;margin-bottom:16px;font-size:12px}
+#panel-dec .dec-diag-box.ok{background:var(--dec-green-bg);border:1px solid #bbf7d0;color:var(--dec-green)}
+#panel-dec .dec-diag-box.bad{background:var(--dec-red-bg);border:1px solid #fecaca;color:var(--dec-red)}
+#panel-dec .dec-diag-title{font-weight:700;margin-bottom:6px;font-family:var(--dec-mono)}
+#panel-dec .dec-diag-item{margin-bottom:8px}
+#panel-dec .dec-diag-item b{font-family:var(--dec-mono);display:block;color:var(--dec-dark)}
+#panel-dec .dec-diag-item .reason{color:var(--dec-gray);font-size:11.5px}
+#panel-dec .dec-diag-item .fix{color:var(--dec-gray);font-size:11.5px;font-style:italic}
+
+#panel-dec #dec-preview-wrap{display:none}
+#panel-dec .dec-prev-toolbar{display:flex;align-items:center;justify-content:space-between;background:#f6f7f9;border-radius:8px 8px 0 0;padding:8px 12px;font-size:11.5px;color:var(--dec-gray)}
+#panel-dec .dec-prev-toolbar i{margin-right:6px}
+#panel-dec .dec-tbl-wrap{max-height:300px;overflow:auto;border:1px solid var(--dec-border);border-radius:0 0 8px 8px}
+#panel-dec table.dec-out{width:100%;border-collapse:collapse;font-family:var(--dec-mono);font-size:11.5px}
+#panel-dec table.dec-out th{background:#fff;color:var(--dec-gray);font-weight:600;padding:7px 10px;border-bottom:1px solid var(--dec-border);white-space:nowrap}
+#panel-dec table.dec-out th:nth-child(-n+4){text-align:left}
+#panel-dec table.dec-out th:nth-child(n+5){text-align:right}
+#panel-dec table.dec-out td{padding:7px 10px;border-bottom:1px solid var(--dec-border);color:var(--dec-dark)}
+#panel-dec table.dec-out td.num{text-align:right}
+#panel-dec table.dec-out tr.plan-row td{background:#f6f7f9;font-weight:600}
+#panel-dec table.dec-out tr.r-sub td,#panel-dec table.dec-out tr.r-total td{background:#f6f7f9;font-weight:600}
+</style>
+</head>
+<body>
+<div id="panel-dec">
+
+<div class="dec-card">
+  <h1>Digital Edge Invoice Generator</h1>
+  <div class="dec-sub">Apollo Global Corporation · USD-to-PHP invoice automation — manual exchange rate</div>
+
+  <div class="dec-label">FILES</div>
+  <div class="dec-upbox" id="dPdf">
+    <input type="file" accept=".pdf" id="fPdf">
+    <i class="ti ti-file-type-pdf"></i>
+    <div class="dec-up-title">Digital Edge sales invoice (.pdf)</div>
+    <div class="dec-req" id="reqPdf">Required</div>
+    <div class="dec-up-file" id="lPdf" style="display:none"></div>
+  </div>
+</div>
+
+<div class="dec-card">
+  <div class="dec-label">BILLING PERIOD</div>
+  <div class="dec-bp-grid">
+    <div>
+      <input type="text" class="dec-field-input" id="invDateDisplay" readonly placeholder="Invoice date — upload PDF first">
+    </div>
+    <div>
+      <input type="number" step="0.0001" class="dec-field-input" id="fxRate" placeholder="USD → PHP rate, e.g. 58.014">
+    </div>
+  </div>
+  <div class="dec-field-hint">Enter the BSP reference rate (or your internal booking rate) for the invoice date shown on the left — this app does not auto-fetch forex rates.</div>
+  <div style="margin-top:12px">
+    <input type="text" class="dec-field-input" id="custInput" placeholder="Customer name shown above the table, e.g. Apollo Global Corporation">
+  </div>
+</div>
+
+<div class="dec-card">
+  <div class="dec-btn-row">
+    <button class="dec-btn dec-btn-primary" id="btnGen" disabled><i class="ti ti-player-play"></i>Generate Output</button>
+    <button class="dec-btn dec-btn-ghost" id="btnDl" disabled><i class="ti ti-download"></i>Download .xlsx</button>
+    <button class="dec-btn dec-btn-ghost" id="btnReset"><i class="ti ti-refresh"></i>Reset</button>
+  </div>
+  <div class="dec-status" id="statusMsg">Waiting for PDF upload…</div>
+  <div class="dec-diag-box" id="diagBox"></div>
+</div>
+
+<div id="resultsArea" style="display:none" class="dec-card">
+  <div class="dec-prev-toolbar">
+    <span><i class="ti ti-table"></i><span id="rSub">Preview</span></span>
+    <span>scroll to see all rows</span>
+  </div>
+  <div class="dec-tbl-wrap">
+    <table class="dec-out" id="tOut"></table>
+  </div>
+</div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+var selPdf=null, parsedData=null, decGenerated=false, decDiagIssues=[];
+
+function g(id){return document.getElementById(id);}
+function fmt(v){return Number(v).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function esc(s){if(!s)return'';return String(s).replace(/[&<>]/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[m];});}
+function decSetStatus(msg, cls){ var el=g('statusMsg'); el.textContent=msg; el.className='dec-status'+(cls?' '+cls:''); }
+
+function decRenderDiagnostics(){
+  var box=g('diagBox');
+  if(!decDiagIssues.length){
+    box.className='dec-diag-box ok'; box.style.display='block';
+    box.innerHTML='<div class="dec-diag-title">✓ No issues found — ready to download</div>';
+    return;
+  }
+  box.className='dec-diag-box bad'; box.style.display='block';
+  var html='<div class="dec-diag-title">✕ '+decDiagIssues.length+' issue(s) found — cause + fix shown below</div>';
+  decDiagIssues.forEach(function(iss){
+    html+='<div class="dec-diag-item"><b>'+iss.label+'</b><div class="reason">'+iss.reason+'</div><div class="fix">Fix: '+iss.fix+'</div></div>';
+  });
+  box.innerHTML=html;
+}
+
+function checkReady(){
+  var rate=parseFloat(g('fxRate').value);
+  g('btnGen').disabled = !(selPdf && rate>0);
+}
+g('fxRate').addEventListener('input', checkReady);
+
+var dz=g('dPdf'), inp=g('fPdf');
+dz.addEventListener('dragover',function(e){e.preventDefault();dz.classList.add('over');});
+dz.addEventListener('dragleave',function(){dz.classList.remove('over');});
+dz.addEventListener('drop',function(e){e.preventDefault();dz.classList.remove('over');var f=e.dataTransfer.files[0];if(f&&f.type==='application/pdf')pdfSel(f);});
+inp.onchange=function(e){var f=e.target.files[0];if(f)pdfSel(f);};
+
+async function pdfSel(f){
+  selPdf=f;
+  g('lPdf').textContent=f.name;
+  g('lPdf').style.display='block';
+  g('reqPdf').textContent='Loaded';
+  g('reqPdf').style.color='#16a34a';
+  dz.classList.add('filled');
+  decSetStatus('Reading invoice date…', 'busy');
+  try{
+    var lines=await extractPdfLines(f);
+    var data=parseInvoice(lines);
+    if(data.invoiceDate){
+      g('invDateDisplay').value=data.invoiceDate;
+    } else {
+      g('invDateDisplay').value='Not detected — enter rate manually';
+    }
+    decSetStatus(f.name+' loaded. Enter the exchange rate, then Generate Output.', '');
+    parsedData=data;
+  }catch(ex){
+    decSetStatus('Could not read PDF: '+ex.message, 'err');
+  }
+  checkReady();
+}
+
+async function extractPdfLines(file){
+  var buf=await file.arrayBuffer();
+  var pdf=await pdfjsLib.getDocument({data:buf}).promise;
+  var allLines=[];
+  for(var p=1;p<=pdf.numPages;p++){
+    var page=await pdf.getPage(p);
+    var tc=await page.getTextContent();
+    var items=tc.items.map(function(it){return{str:it.str,x:Math.round(it.transform[4]),y:Math.round(it.transform[5])};});
+    var lines={};
+    items.forEach(function(it){
+      if(!it.str.trim())return;
+      var key=null;
+      for(var ky in lines){if(Math.abs(parseFloat(ky)-it.y)<=2){key=ky;break;}}
+      if(key===null)key=it.y;
+      if(!lines[key])lines[key]=[];
+      lines[key].push(it);
+    });
+    Object.keys(lines).map(Number).sort(function(a,b){return b-a;}).forEach(function(y){
+      var sorted=lines[y].sort(function(a,b){return a.x-b.x;});
+      allLines.push(sorted.map(function(i){return i.str;}).join(' ').replace(/\s+/g,' ').trim());
+    });
+  }
+  return allLines;
+}
+
+function parseInvoice(lines){
+  var data={invoiceNo:'',invoiceDate:'',billingAccount:'',items:[],totalAmountDue:0};
+  lines.forEach(function(l){
+    var m1=l.match(/Invoice Number\s*(INV[\/\-]?\d{4}[\/\-]?\d{2}[\/\-]?\d{4})/i);
+    if(m1) data.invoiceNo=m1[1];
+    var m2=l.match(/Invoice Date\s*(\d{1,2}-\w+-\d{4})/i);
+    if(m2) data.invoiceDate=m2[1];
+    var m3=l.match(/Billing Account No\.?\s*([A-Z0-9\-]+)/i);
+    if(m3) data.billingAccount=m3[1];
+  });
+
+  var itemRe=/^(\d+)\s+([A-Z0-9\-]+)\s+(.+?)\s+([\d.]+)\s+(Cab|Unit|Pcs|Set|Lot|Each)\s+([\d,]+\.\d{2})\s+([\d.]+)%\s+\$\s*([\d,]+\.\d{2})$/i;
+  var chargePeriodRe=/\s*\d{1,2}-[A-Za-z]{3,}-\d{4}\s*-\s*\d{1,2}-[A-Za-z]{3,}-\d{4}\s*$/;
+  lines.forEach(function(l){
+    var m=l.match(itemRe);
+    if(m){
+      var lineNo=parseInt(m[1]);
+      var orderNo=m[2];
+      var rawDesc=m[3].trim();
+      var desc=rawDesc.replace(chargePeriodRe,'').trim();
+      desc=desc.replace(/^\[[A-Z0-9.]+\]\s*/,'').trim();
+      var qty=parseFloat(m[4]);
+      var uom=m[5];
+      var unitPrice=parseFloat(m[6].replace(/,/g,''));
+      var taxPct=parseFloat(m[7]);
+      var subtotal=parseFloat(m[8].replace(/,/g,''));
+      data.items.push({lineNo:lineNo, orderNo:orderNo, description:desc, qty:qty, uom:uom, unitPrice:unitPrice, taxPct:taxPct, subtotal:subtotal});
+    }
+  });
+
+  var summary={ mrc:0, taxMrc:0, subtotal:0, tax12:0, grandTotal:0 };
+  lines.forEach(function(l){
+    var mm=l.match(/^MRC\s*\$\s*([\d,]+\.\d{2})$/i);
+    if(mm) summary.mrc=parseFloat(mm[1].replace(/,/g,''));
+    var mt=l.match(/^Tax MRC\s*\$\s*([\d,]+\.\d{2})$/i);
+    if(mt) summary.taxMrc=parseFloat(mt[1].replace(/,/g,''));
+    var ms=l.match(/^Subtotal\s*\$\s*([\d,]+\.\d{2})$/i);
+    if(ms) summary.subtotal=parseFloat(ms[1].replace(/,/g,''));
+    var mtax=l.match(/^Tax 12%\s*\$\s*([\d,]+\.\d{2})$/i);
+    if(mtax) summary.tax12=parseFloat(mtax[1].replace(/,/g,''));
+    var mg=l.match(/^Grand Total\s*\$\s*([\d,]+\.\d{2})$/i);
+    if(mg) summary.grandTotal=parseFloat(mg[1].replace(/,/g,''));
+  });
+  data.summary=summary;
+
+  if(!data.items.length && summary.subtotal>0){
+    data.items=[{lineNo:1, orderNo:'', description:'Monthly Recurring Charge', qty:1, uom:'', unitPrice:summary.subtotal, taxPct:12, subtotal:summary.subtotal}];
+  }
+
+  return data;
+}
+
+g('btnGen').onclick=function(){
+  decDiagIssues=[]; decGenerated=false;
+  g('diagBox').style.display='none'; g('resultsArea').style.display='none'; g('btnDl').disabled=true;
+
+  if(!selPdf || !parsedData){ decDiagIssues.push({label:'No PDF', reason:'No invoice file has been uploaded.', fix:'upload a Digital Edge sales invoice PDF.'}); decRenderDiagnostics(); decSetStatus('Issue found — see diagnostics below.','err'); return; }
+  var rate=parseFloat(g('fxRate').value);
+  if(!(rate>0)){ decDiagIssues.push({label:'Exchange rate', reason:'No valid USD→PHP rate has been entered.', fix:'enter a positive number in the exchange rate field.'}); decRenderDiagnostics(); decSetStatus('Issue found — see diagnostics below.','err'); return; }
+
+  var d=parsedData;
+  d.rate=rate;
+  d.customer=g('custInput').value.trim()||'Apollo Global Corporation';
+
+  if(!d.items.length){
+    decDiagIssues.push({label:'No line items', reason:'No billable line items were detected in this invoice.', fix:'confirm this is a genuine Digital Edge sales invoice PDF with at least one charge line.'});
+  }
+
+  var sumItems = d.items.reduce(function(s,it){return s+it.subtotal;},0);
+  if(d.summary && d.summary.subtotal>0 && Math.abs(sumItems - d.summary.subtotal) > 0.5){
+    decDiagIssues.push({label:'Subtotal mismatch', reason:'Sum of parsed line items ($'+fmt(sumItems)+') does not match the PDF Subtotal ($'+fmt(d.summary.subtotal)+').', fix:'open the PDF and double-check the line items before trusting this output.'});
+  }
+
+  if(decDiagIssues.length){
+    decRenderDiagnostics();
+    decSetStatus(decDiagIssues.length+' issue(s) found — see diagnostics below.', 'err');
+    return;
+  }
+
+  decRenderDiagnostics();
+  renderResults(d);
+  decGenerated=true;
+  g('resultsArea').style.display='block';
+  g('btnDl').disabled=false;
+  decSetStatus('✓ Generated — '+d.items.length+' line item(s), ₱'+fmt(d._rendered.total)+' total', 'ok');
+};
+
+function renderResults(d){
+  var rate=d.rate;
+  var sv=0, s12=0;
+  var rows=d.items.map(function(it){
+    var grandTotalUsd = it.subtotal * (1 + (it.taxPct||12)/100);
+    var vatEx = (grandTotalUsd / 1.12) * rate;
+    var vat12 = vatEx * 0.12;
+    sv+=vatEx; s12+=vat12;
+    return Object.assign({}, it, {grandTotalUsd:grandTotalUsd, vatEx:vatEx, vat12:vat12});
+  });
+  var total = sv + s12;
+
+  g('rSub').textContent=(d.invoiceDate||'')+' · Invoice '+(d.invoiceNo||'—')+' · '+rows.length+' line item(s) · rate '+rate;
+
+  var h='<thead><tr><th style="width:30px">No.</th><th>Item</th><th>Qty</th><th>Amount (USD)</th><th>Rate</th><th>Vat Ex</th><th>12% VAT</th></tr></thead><tbody>';
+  h+='<tr class="plan-row"><td colspan="7">'+esc(d.customer)+' — '+(d.invoiceDate||'')+'</td></tr>';
+  rows.forEach(function(r,idx){
+    h+='<tr><td>'+(idx+1)+'</td><td>'+esc(r.description)+'</td><td>'+r.qty+'</td><td class="num">'+fmt(r.grandTotalUsd)+'</td><td class="num">'+rate+'</td><td class="num">'+fmt(r.vatEx)+'</td><td class="num">'+fmt(r.vat12)+'</td></tr>';
+  });
+  h+='<tr class="r-sub"><td colspan="5" style="text-align:right">Subtotal</td><td class="num">'+fmt(sv)+'</td><td class="num">'+fmt(s12)+'</td></tr>';
+  h+='<tr class="r-total"><td colspan="5" style="text-align:right">Total</td><td class="num" colspan="2">'+fmt(total)+'</td></tr>';
+  h+='</tbody>';
+  g('tOut').innerHTML=h;
+
+  parsedData._rendered = { rows:rows, sv:sv, s12:s12, total:total, rate:rate };
+}
+
+g('btnDl').onclick=async function(){
+  if(!parsedData || !parsedData._rendered || !window.ExcelJS || !decGenerated) return;
+  var d=parsedData;
+  var R=d._rendered;
+  var wb=new ExcelJS.Workbook();
+  var ws=wb.addWorksheet('Sheet1');
+  var thin={style:'thin',color:{argb:'FF000000'}}, bd={top:thin,left:thin,bottom:thin,right:thin};
+  var bold={name:'Calibri',size:11,bold:true};
+  var boldSm={name:'Calibri',size:10,bold:true};
+  var norm={name:'Calibri',size:10};
+  var numFmt='_-* #,##0.00_-;\\-* #,##0.00_-;_-* "-"??_-;_-@_-';
+
+  ws.columns=[{width:6},{width:32},{width:10},{width:14},{width:11},{width:11},{width:11}];
+
+  ws.addRow([d.customer]).getCell(1).font=bold;
+  ws.addRow(['Digital Edge Philippines Inc']).getCell(1).font=bold;
+  var monthLabel = d.invoiceDate || '';
+  try{
+    var dt=new Date(d.invoiceDate);
+    if(!isNaN(dt.getTime())){
+      monthLabel = dt.toLocaleString('en-US',{month:'long', year:'numeric'});
+    }
+  }catch(e){}
+  ws.addRow([monthLabel]).getCell(1).font=bold;
+  ws.addRow([]);
+  ws.addRow([]);
+
+  var hdrRn=ws.rowCount+1;
+  ws.addRow(['No.','Item','Quantity','Amount in Dollars','Exchange Rate','Vat Ex','12% VAT']);
+  ws.getRow(hdrRn).eachCell(function(c){c.font=boldSm;c.border=bd;c.alignment={horizontal:'center',vertical:'middle'};});
+
+  R.rows.forEach(function(r,idx){
+    var rn=ws.rowCount+1;
+    ws.addRow([idx+1, r.description, r.qty, +r.grandTotalUsd.toFixed(2), +R.rate, +r.vatEx.toFixed(2), +r.vat12.toFixed(2)]);
+    var row=ws.getRow(rn);
+    for(var c=1;c<=7;c++){
+      var cell=row.getCell(c);
+      cell.font=norm; cell.border=bd;
+      if(c===1||c===3) cell.alignment={horizontal:'center',vertical:'middle'};
+      else if(c===2) cell.alignment={horizontal:'left',vertical:'middle'};
+      else { cell.alignment={horizontal:'right',vertical:'middle'}; cell.numFmt=numFmt; }
+    }
+  });
+
+  var subRn=ws.rowCount+1;
+  ws.addRow([null,null,null,null,null,+R.sv.toFixed(2),+R.s12.toFixed(2)]);
+  var srow=ws.getRow(subRn);
+  srow.eachCell(function(c,col){c.font=boldSm; if(col>=6){c.numFmt=numFmt;c.alignment={horizontal:'right'};}});
+
+  ws.addRow([]);
+  var totRn=ws.rowCount+1;
+  ws.addRow([null,null,null,null,'Total',+R.total.toFixed(2)]);
+  var trow=ws.getRow(totRn);
+  trow.eachCell(function(c,col){c.font=boldSm; if(col===5)c.alignment={horizontal:'right'}; if(col===6){c.numFmt=numFmt;c.alignment={horizontal:'right'};}});
+
+  var buf=await wb.xlsx.writeBuffer();
+  var blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a'); a.href=url;
+  a.download='DigitalEdge_'+(d.invoiceNo||'invoice').replace(/[\/\\]/g,'_')+'.xlsx';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1000);
+  decSetStatus('Downloaded.', 'ok');
+};
+
+g('btnReset').onclick=function(){
+  selPdf=null; parsedData=null; decGenerated=false; decDiagIssues=[];
+  g('lPdf').textContent=''; g('lPdf').style.display='none';
+  g('reqPdf').textContent='Required'; g('reqPdf').style.color='';
+  dz.classList.remove('filled');
+  g('invDateDisplay').value=''; g('fxRate').value=''; g('custInput').value='';
+  g('resultsArea').style.display='none';
+  g('diagBox').style.display='none';
+  g('btnGen').disabled=true; g('btnDl').disabled=true;
+  decSetStatus('Waiting for PDF upload…', '');
+};
+</script>
+</body>
+</html>

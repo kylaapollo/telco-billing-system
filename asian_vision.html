@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asian Vision</title>
+
+<!-- Tabler icon font — used by the plain-UI concept (ti ti-*) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+
+<!-- Same data libraries the original generator relied on -->
+<script>
+(function(){
+  var cdns=[
+    'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js',
+    'https://unpkg.com/xlsx-js-style@1.2.0/dist/xlsx.bundle.js'
+  ];
+  var i=0;
+  function tryNext(){
+    if(i>=cdns.length){console.warn('xlsx-js-style failed to load');return;}
+    var s=document.createElement('script');s.src=cdns[i++];
+    s.onload=function(){window.XLSXStyle=window.XLSXStyle||window.XLSX;};
+    s.onerror=function(){tryNext();};
+    document.head.appendChild(s);
+  }
+  tryNext();
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<style>
+/* ──────────────────────────────────────────────────────────
+   DESIGN TOKENS
+   Concrete values standing in for the host-app variables used
+   in the "plain UI" concept (--color-background-primary, etc.)
+   so this file renders correctly on its own.
+───────────────────────────────────────────────────────────*/
+:root{
+  --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --font-mono:'DM Mono','SF Mono',Consolas,monospace;
+
+  --color-background-page:#f4f5f7;
+  --color-background-primary:#ffffff;
+  --color-background-secondary:#f6f7f9;
+  --color-background-success:#ecfdf5;
+  --color-background-warning:#fffbeb;
+  --color-background-danger:#fef2f2;
+
+  --color-border-primary:#e4e6eb;
+  --color-border-secondary:#d8dbe2;
+  --color-border-tertiary:#eaecf0;
+  --color-border-success:#a7e3c5;
+  --color-border-warning:#fbd989;
+  --color-border-danger:#f5b5b5;
+
+  --color-text-primary:#1c1d21;
+  --color-text-secondary:#6b7280;
+  --color-text-tertiary:#9aa1ad;
+  --color-text-success:#15803d;
+  --color-text-warning:#b45309;
+  --color-text-danger:#b91c1c;
+
+  --border-radius-lg:14px;
+  --border-radius-md:10px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{
+  background:var(--color-background-page);
+  color:var(--color-text-primary);
+  font-family:var(--font-sans);
+  font-size:14px;
+  display:flex;
+  justify-content:center;
+  padding:40px 16px 80px;
+}
+
+/* ── layout shell (mirrors the concept's .wrap/.card) ── */
+.wrap{width:100%;max-width:660px}
+.card{
+  background:var(--color-background-primary);
+  border:1px solid var(--color-border-tertiary);
+  border-radius:var(--border-radius-lg);
+  padding:1.5rem;
+  margin-bottom:14px;
+  box-shadow:0 1px 2px rgba(16,24,40,0.04);
+}
+.panel-title-row{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.panel-emoji{font-size:20px;line-height:1}
+.panel-title{font-size:16px;font-weight:600;color:var(--color-text-primary);letter-spacing:-0.2px}
+.page-desc{font-size:12.5px;color:var(--color-text-secondary);margin-bottom:1.25rem;line-height:1.6}
+.section-label{font-size:11px;font-weight:600;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.7px;margin-bottom:10px}
+
+/* ── upload boxes ── */
+.upload-row{display:grid;gap:10px;margin-bottom:1.25rem}
+.upload-row.cols-2{grid-template-columns:1fr 1fr}
+.upload-box{
+  position:relative;
+  border:1.5px dashed var(--color-border-secondary);
+  border-radius:var(--border-radius-md);
+  padding:18px 12px;
+  text-align:center;
+  cursor:pointer;
+  transition:border-color .15s,background .15s;
+}
+.upload-box:hover{border-color:#9aa6c5;background:#fafbfc}
+.upload-box.drag-over{border-color:#1a56db;background:#eff4fe}
+.upload-box.filled{border-style:solid;border-color:var(--color-border-success);background:var(--color-background-success)}
+.upload-box input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.upload-icon{width:34px;height:34px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);display:flex;align-items:center;justify-content:center;margin:0 auto 8px;position:relative}
+.upload-icon i{font-size:17px;color:var(--color-text-secondary)}
+.upload-icon .icon-success{display:none;color:var(--color-text-success)}
+.upload-box.filled .upload-icon{background:transparent}
+.upload-box.filled .upload-icon .icon-default{display:none}
+.upload-box.filled .upload-icon .icon-success{display:block}
+.upload-label{font-size:12px;font-weight:600;color:var(--color-text-primary)}
+.upload-sublabel{font-size:11px;color:var(--color-text-secondary);margin-top:2px}
+.req-tag{font-size:11px;color:var(--color-text-danger);margin-top:6px;word-break:break-all}
+.upload-box.filled .req-tag{color:var(--color-text-success);font-family:var(--font-mono);font-size:10px}
+
+/* ── billing period ── */
+.period-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.25rem}
+.field-label{display:block;font-size:12px;color:var(--color-text-secondary);margin-bottom:5px}
+.field-input{
+  width:100%;padding:9px 12px;
+  border:1px solid var(--color-border-secondary);
+  border-radius:var(--border-radius-md);
+  background:var(--color-background-primary);
+  color:var(--color-text-primary);
+  font-family:var(--font-sans);font-size:13px;
+}
+.field-input:focus{outline:none;border-color:#1a56db}
+
+/* ── buttons ── */
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:0}
+.btn{
+  padding:9px 0;border-radius:var(--border-radius-md);
+  font-size:13px;font-weight:600;cursor:pointer;
+  border:1px solid var(--color-border-secondary);
+  background:transparent;color:var(--color-text-primary);
+  font-family:var(--font-sans);
+  display:flex;align-items:center;justify-content:center;gap:6px;width:100%;
+  transition:opacity .15s,background .15s;
+}
+.btn:hover:not(:disabled){background:var(--color-background-secondary)}
+.btn-primary{background:#1a56db;color:#fff;border-color:#1a56db}
+.btn-primary:hover:not(:disabled){background:#1645b0}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ── status message ── */
+.status-msg{
+  padding:10px 14px;border-radius:var(--border-radius-md);
+  border:1px solid var(--color-border-tertiary);
+  background:var(--color-background-secondary);
+  font-size:12px;font-family:var(--font-mono);
+  margin-top:14px;display:flex;align-items:center;gap:8px;
+  line-height:1.5;
+}
+
+/* ── diagnostics report ── */
+.av-diag-box{
+  border-radius:var(--border-radius-md);
+  border:1px solid var(--color-border-tertiary);
+  padding:12px 14px;margin-top:10px;
+}
+.av-diag-box.ok{border-color:var(--color-border-success);background:var(--color-background-success)}
+.av-diag-box.bad{border-color:var(--color-border-danger);background:var(--color-background-danger)}
+.av-diag-title{font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.av-diag-box.ok .av-diag-title{color:var(--color-text-success)}
+.av-diag-box.bad .av-diag-title{color:var(--color-text-danger)}
+.av-diag-list{list-style:none;display:flex;flex-direction:column;gap:6px}
+.av-diag-item{font-size:11.5px;line-height:1.5;background:var(--color-background-primary);border:1px solid var(--color-border-tertiary);border-radius:8px;padding:7px 10px}
+.av-diag-item b{font-family:var(--font-mono);font-weight:600}
+.av-diag-reason{color:var(--color-text-secondary);display:block;margin-top:2px}
+
+/* ── output preview ── */
+.av-preview-box{
+  border-radius:var(--border-radius-md);
+  border:1px solid var(--color-border-tertiary);
+  margin-top:10px;overflow:hidden;
+}
+.av-preview-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:9px 12px;background:var(--color-background-secondary);
+  font-size:12px;font-weight:600;color:var(--color-text-primary);
+}
+.av-preview-scroll{max-height:300px;overflow:auto}
+.av-preview-table{width:100%;border-collapse:collapse;font-size:11.5px;font-family:var(--font-mono)}
+.av-preview-table th,.av-preview-table td{padding:5px 8px;border-bottom:1px solid var(--color-border-tertiary);white-space:nowrap;text-align:right}
+.av-preview-table th:nth-child(1),.av-preview-table td:nth-child(1),
+.av-preview-table th:nth-child(2),.av-preview-table td:nth-child(2),
+.av-preview-table th:nth-child(3),.av-preview-table td:nth-child(3),
+.av-preview-table th:nth-child(4),.av-preview-table td:nth-child(4){text-align:left}
+.av-preview-table thead th{background:var(--color-background-primary);position:sticky;top:0;font-weight:600;color:var(--color-text-secondary)}
+.av-preview-table tr.plan-row td{background:var(--color-background-secondary);font-weight:600;color:var(--color-text-primary)}
+.av-preview-table tr.subtotal-row td{font-weight:600;border-top:1px solid var(--color-border-secondary)}
+.av-preview-table tr.total-row td,.av-preview-table tr.grandtotal-row td{font-weight:600;background:var(--color-background-secondary)}
+.av-preview-table tr.hdr-row th{background:var(--color-background-primary,#ffffff);font-weight:600;color:var(--color-text-secondary,#6b7280);text-align:left;padding:5px 8px;border-bottom:1px solid var(--color-border-tertiary,#eaecf0)}
+.av-preview-table tr.hdr-row th:nth-child(n+5){text-align:right}
+
+/* ── toast (kept for saveToDB feedback) ── */
+.toast{
+  position:fixed;bottom:24px;right:24px;
+  padding:10px 16px;border-radius:var(--border-radius-md);
+  font-size:13px;font-weight:500;
+  box-shadow:0 8px 24px rgba(16,24,40,0.12);
+  z-index:1000;animation:slideUp .25s ease;
+  display:flex;align-items:center;gap:8px;
+  max-width:340px;border:1px solid var(--color-border-tertiary);
+  background:var(--color-background-primary);color:var(--color-text-primary);
+}
+.toast.success{border-color:var(--color-border-success);background:var(--color-background-success);color:var(--color-text-success)}
+.toast.error{border-color:var(--color-border-danger);background:var(--color-background-danger);color:var(--color-text-danger)}
+@keyframes slideUp{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+</style>
+</head>
+<body>
+<div id="content"></div>
+<div id="toast-container"></div>
+
+<script>
+/* ── small SVG-icon helper kept from the original file for showToast() ── */
+const ICONS = {
+  check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  x:     `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+};
+function icon(name, color) {
+  const html = ICONS[name] || '';
+  if (!color) return html;
+  return html.replace('stroke="currentColor"', `stroke="${color}"`);
+}
+function showToast(msg, type='success') {
+  const c = document.getElementById('toast-container');
+  const d = document.createElement('div');
+  d.className = `toast ${type}`;
+  d.innerHTML = (type==='success' ? icon('check') : icon('x')) + `<span>${msg}</span>`;
+  c.appendChild(d);
+  setTimeout(() => { d.style.opacity='0'; d.style.transition='opacity 0.3s'; setTimeout(()=>d.remove(),300); }, 2800);
+}
+
+/* ── Asian Vision panel, rebuilt in the plain-UI style ── */
+function createAsianVisionPanel() {
+  const div = document.createElement('div');
+  div.className = 'wrap';
+  div.id = 'panel-asian_vision';
+  div.innerHTML = `
+    <div class="card">
+      <div class="panel-title-row">
+        
+        <h2 class="panel-title">Asian Vision</h2>
+      </div>
+      <p class="page-desc">Upload the Store Data and Billing Summary, confirm the billing period, then click <strong style="font-weight:600">Generate Output</strong>.</p>
+
+      <div class="section-label">Files</div>
+      <div class="upload-row cols-2">
+        <div class="upload-box" id="av-box-store">
+          <input type="file" id="av-file-store" accept=".xlsx"/>
+          <div class="upload-icon">
+            <i class="ti ti-folder icon-default" aria-hidden="true"></i>
+            <i class="ti ti-circle-check icon-success" aria-hidden="true"></i>
+          </div>
+          <div class="upload-label">Store Data</div>
+          <div class="upload-sublabel">ASIAN_VISION_STORE_DATA.xlsx</div>
+          <div class="req-tag" id="av-name-store">Required</div>
+        </div>
+        <div class="upload-box" id="av-box-billing">
+          <input type="file" id="av-file-billing" accept=".xlsx"/>
+          <div class="upload-icon">
+            <i class="ti ti-clipboard-list icon-default" aria-hidden="true"></i>
+            <i class="ti ti-circle-check icon-success" aria-hidden="true"></i>
+          </div>
+          <div class="upload-label">Billing Summary</div>
+          <div class="upload-sublabel">BILLING_SUMMARY_FOR_...xlsx</div>
+          <div class="req-tag" id="av-name-billing">Required</div>
+        </div>
+      </div>
+
+      <div class="section-label">Billing period</div>
+      <div class="period-row">
+        <div>
+          <label class="field-label">Month</label>
+          <select id="av-month" class="field-input">
+            ${['January','February','March','April','May','June','July','August','September','October','November','December']
+              .map(m => `<option ${m === 'June' ? 'selected' : ''}>${m}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="field-label">Year</label>
+          <select id="av-year" class="field-input">
+            ${(() => {
+              let thisYear = new Date().getFullYear();
+              // Guard against a broken/sandboxed device clock only — once this runs
+              // on a real device/server, the actual current year just flows through
+              // and the list extends itself automatically every year, forever.
+              if (!Number.isFinite(thisYear) || thisYear < 2015 || thisYear > 2040) thisYear = 2026;
+              const years = [];
+              for (let y = 2020; y <= thisYear + 1; y++) years.push(y);
+              return years.map(y => `<option ${y === thisYear ? 'selected' : ''}>${y}</option>`).join('');
+            })()}
+          </select>
+        </div>
+      </div>
+
+      <div class="btn-row" style="grid-template-columns:1fr 1fr 1fr">
+  <button class="btn btn-primary" id="av-btn-gen" disabled onclick="avGenerate()"><i class="ti ti-player-play" aria-hidden="true"></i> Generate Output</button>
+  <button class="btn" id="av-btn-dl" disabled onclick="avDownload()"><i class="ti ti-download" aria-hidden="true"></i> Download .xlsx</button>
+  <button class="btn" onclick="avReset()"><i class="ti ti-refresh" aria-hidden="true"></i> Reset</button>
+</div>
+
+      <div id="av-status" class="status-msg" style="display:none"></div>
+      <div id="av-diagnostics" style="display:none"></div>
+      <div id="av-preview" style="display:none"></div>
+    </div>
+  `;
+  document.getElementById('content').appendChild(div);
+
+  // Wire up file inputs — unchanged logic from the original generator
+  function avSetup(inputId, boxId, nameId, key) {
+    const input = document.getElementById(inputId);
+    const box   = document.getElementById(boxId);
+    const label = document.getElementById(nameId);
+    async function handle(file) {
+      if (!file) return;
+      label.textContent = file.name;
+      box.classList.add('filled');
+      try {
+        const buf = await new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=rej;r.readAsArrayBuffer(file);});
+        const wb = XLSX.read(buf, {type:'array'});
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        if (key === 'store') {
+          const rows = XLSX.utils.sheet_to_json(ws, {defval:''});
+          avStoreData = rows.map(r => {
+            const n = atisNormalizeAvRow(r);
+            return { account: n.account, storeId: n.storeId, name: n.name, plan: n.plan };
+          });
+          avSetStatus('✓ Store data: ' + avStoreData.length + ' stores', 'info');
+        } else {
+          const raw = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+          avBillingData = avParseBilling(raw);
+          avSetStatus('✓ Billing: ' + avBillingData.length + ' entries', 'info');
+        }
+        avCheckReady();
+      } catch(err) { avSetStatus('✗ ' + err.message, 'error'); }
+    }
+    input.addEventListener('change', () => handle(input.files[0]||null));
+    input.addEventListener('click', e => e.stopPropagation());
+    box.addEventListener('dragover',  e => { e.preventDefault(); box.classList.add('drag-over'); });
+    box.addEventListener('dragleave', () => box.classList.remove('drag-over'));
+    box.addEventListener('drop',      e => { e.preventDefault(); box.classList.remove('drag-over'); handle(e.dataTransfer.files[0]||null); });
+    box.addEventListener('click',     () => input.click());
+  }
+  avSetup('av-file-store',    'av-box-store',    'av-name-store',    'store');
+  avSetup('av-file-billing',  'av-box-billing',  'av-name-billing',  'billing');
+}
+
+function atisNormalizeAvRow(r) {
+  const account = String(r['Account No.']||r['Account No']||r['Account Number']||r['account_no']||r['accountNo']||r['ACCOUNT NO']||'').trim();
+  return { account, storeId:String(r['Store ID']||r['Store Id']||r['store_id']||r['STORE ID']||'').trim(), name:String(r['Store Name']||r['store_name']||r['storeName']||r['STORE NAME']||'').trim(), plan:String(r['Plan']||r['plan']||r['PLAN']||'').trim() };
+}
+
+/* ── ExcelJS styling constants used by avStyleCells() ── */
+const AV_NO_FILL = { type:'pattern', pattern:'none' };
+const AV_ALL_BORDER = {
+  top:{style:'thin',color:{argb:'FF000000'}}, left:{style:'thin',color:{argb:'FF000000'}},
+  bottom:{style:'thin',color:{argb:'FF000000'}}, right:{style:'thin',color:{argb:'FF000000'}}
+};
+const AV_NUM_FMT = '#,##0.00';
+
+/* ── shared state for the panel ── */
+let avStoreData = null;
+let avBillingData = null;
+let avOutputBlob = null;
+let avOutputFileName = 'Asian_Vision_Output.xlsx';
+
+function avStyleCells(ws, rowNum, type, numValues) {
+  const row = ws.getRow(rowNum);
+  const baseFont = { name: 'Calibri', size: type === 'title' ? 12 : 10 };
+  const boldFont = { ...baseFont, bold: true };
+  const normFont = { ...baseFont, bold: false };
+
+  if (type === 'title') {
+    const c = row.getCell(1);
+    c.font = boldFont; c.fill = AV_NO_FILL;
+  } else if (type === 'plan') {
+    const c = row.getCell(1);
+    c.font = boldFont; c.fill = AV_NO_FILL;
+  } else if (type === 'header') {
+    for (let c = 1; c <= 8; c++) {
+      const cell = row.getCell(c);
+      cell.font = boldFont; cell.fill = AV_NO_FILL;
+      cell.border = AV_ALL_BORDER;
+      cell.alignment = { horizontal: 'center', vertical: 'middle' };
+    }
+    const ci = row.getCell(9);
+    ci.font = boldFont; ci.fill = AV_NO_FILL;
+  } else if (type === 'data') {
+    for (let c = 1; c <= 8; c++) {
+      const cell = row.getCell(c);
+      cell.font = normFont; cell.fill = AV_NO_FILL;
+      cell.border = AV_ALL_BORDER;
+      cell.alignment = { horizontal: 'center', vertical: 'middle' };
+      if (c >= 5) { cell.numFmt = AV_NUM_FMT; }
+    }
+    const ci = row.getCell(9);
+    ci.font = normFont; ci.fill = AV_NO_FILL;
+    ci.numFmt = AV_NUM_FMT;
+  } else if (type === 'subtotal') {
+    for (let c = 1; c <= 3; c++) {
+      const cell = row.getCell(c);
+      cell.font = boldFont; cell.fill = AV_NO_FILL;
+    }
+    const cd = row.getCell(4);
+    cd.font = boldFont; cd.fill = AV_NO_FILL;
+    cd.border = AV_ALL_BORDER;
+    cd.alignment = { horizontal: 'right', vertical: 'middle' };
+    for (let c = 5; c <= 8; c++) {
+      const cell = row.getCell(c);
+      cell.font = boldFont; cell.fill = AV_NO_FILL;
+      cell.border = AV_ALL_BORDER;
+      cell.numFmt = AV_NUM_FMT;
+    }
+  } else if (type === 'total') {
+    for (let c = 1; c <= 3; c++) {
+      const cell = row.getCell(c);
+      cell.font = boldFont; cell.fill = AV_NO_FILL;
+    }
+    const cd = row.getCell(4);
+    cd.font = boldFont; cd.fill = AV_NO_FILL;
+    cd.alignment = { horizontal: 'right', vertical: 'middle' };
+    for (let c = 5; c <= 8; c++) {
+      const cell = row.getCell(c);
+      cell.font = boldFont; cell.fill = AV_NO_FILL;
+      cell.numFmt = AV_NUM_FMT;
+    }
+  } else if (type === 'grandtotal') {
+    for (let c = 1; c <= 3; c++) {
+      const cell = row.getCell(c);
+      cell.font = boldFont; cell.fill = AV_NO_FILL;
+    }
+    const cd = row.getCell(4);
+    cd.font = boldFont; cd.fill = AV_NO_FILL;
+    cd.alignment = { horizontal: 'right', vertical: 'middle' };
+    const ce = row.getCell(5);
+    ce.font = boldFont; ce.fill = AV_NO_FILL;
+    ce.numFmt = AV_NUM_FMT;
+  }
+}
+
+function avExtractMonthYear(period) {
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  for (const m of months) {
+    const match = period.match(new RegExp(m + '[\\s,]*(\\d{4})', 'i'));
+    if (match) return { month: m, year: match[1] };
+  }
+  const range = period.match(/([A-Za-z]+)\s+\d+[-–]\d+,?\s*(\d{4})/);
+  if (range) return { month: range[1], year: range[2] };
+  return { month: 'Month', year: '' };
+}
+
+function avParseBilling(rows) {
+  const entries = [];
+  let billingPeriod = '';
+  for (const row of rows) {
+    const flat = row.map(c => String(c || '').trim());
+    const joined = flat.join('|');
+    const bm = joined.match(/billing period.*?of\s+(.+?)(?:\||$)/i);
+    if (bm) billingPeriod = bm[1].trim();
+    const accIdx = flat.findIndex(c => c === 'Account No.' || c === 'Account No');
+    if (accIdx >= 0) continue;
+    const num = parseInt(flat[0]);
+    if (isNaN(num) || num < 1) continue;
+    const storeName  = flat[1] || '';
+    const accountNo  = flat[4] ? String(flat[4]).trim() : '';
+    const period     = flat[5] || billingPeriod;
+    const totalVatInc = parseFloat(flat[6]) || 0;
+    if (!accountNo || !totalVatInc) continue;
+    entries.push({ num, storeName, accountNo, period, totalVatInc });
+  }
+  return entries;
+}
+
+function avSetStatus(msg, type) {
+  const el = document.getElementById('av-status');
+  el.textContent = msg;
+  el.style.display = msg ? 'flex' : 'none';
+  el.style.color = type === 'error' ? 'var(--color-text-danger)' : type === 'success' ? 'var(--color-text-success)' : 'var(--color-text-secondary)';
+}
+
+function avCheckReady() {
+  document.getElementById('av-btn-gen').disabled = !(avStoreData && avBillingData);
+}
+
+function avDownload() {
+  if (!avOutputBlob) return;
+  const url = URL.createObjectURL(avOutputBlob);
+  const a = document.createElement('a');
+  a.href = url; a.download = avOutputFileName;
+  a.click(); URL.revokeObjectURL(url);
+}
+
+/* ──────────────────────────────────────────────────────────
+   AUTO-DIAGNOSTIC CHECKS
+   Compares the two uploaded files against a fixed set of known
+   failure types before any output is built. See:
+     Run generator → Auto-diagnostic checks → No issues found (ready to
+     download) / Issues found (cause unclear yet) → Cause + fix shown
+   This function performs the "compares against known failure types" step
+   and returns a list of concrete issues, each with the exact account/
+   field/reason — i.e. it always resolves straight to "cause + fix shown"
+   rather than leaving the cause unclear.
+─────────────────────────────────────────────────────────── */
+function avRunDiagnostics(storeData, billingData) {
+  const issues = [];
+
+  const addIssue = (type, label, detail, fix) => {
+    issues.push({ type, label, detail, fix });
+  };
+
+  // Known failure type 1: store rows missing required fields
+  storeData.forEach((s, i) => {
+    const missing = [];
+    if (!s.account) missing.push('Account No.');
+    if (!s.name) missing.push('Store Name');
+    if (!s.plan) missing.push('Plan');
+    if (missing.length) {
+      addIssue(
+        'missing_field',
+        `Store row ${i + 1}${s.account ? ' (' + s.account + ')' : ''}`,
+        `Missing field(s): ${missing.join(', ')}`,
+        'Fill in the missing column(s) in ASIAN_VISION_STORE_DATA.xlsx and re-upload.'
+      );
+    }
+  });
+
+  // Known failure type 2: duplicate account numbers in store data
+  const accountCounts = {};
+  storeData.forEach(s => { if (s.account) accountCounts[s.account] = (accountCounts[s.account] || 0) + 1; });
+  Object.entries(accountCounts).filter(([, c]) => c > 1).forEach(([acct, c]) => {
+    addIssue(
+      'duplicate_store',
+      `Account ${acct}`,
+      `Appears ${c} times in the Store Data file.`,
+      'Remove the duplicate row(s) so each account number appears once.'
+    );
+  });
+
+  // Known failure type 3: billing entries that don't match a known account
+  const storeAccounts = new Set(storeData.map(s => s.account).filter(Boolean));
+  billingData.forEach((b, i) => {
+    if (!storeAccounts.has(b.accountNo)) {
+      addIssue(
+        'unmatched_billing',
+        `Billing row ${i + 1} — Account ${b.accountNo || '(blank)'}`,
+        `This account number does not exist in the Store Data file (store: "${b.storeName || 'unknown'}").`,
+        'Check for a typo in the account number, or add this store to ASIAN_VISION_STORE_DATA.xlsx.'
+      );
+    }
+  });
+
+  // Known failure type 4: stores with no matching billing entry for the period
+  const billingAccounts = new Set(billingData.map(b => b.accountNo).filter(Boolean));
+  storeData.forEach(s => {
+    if (s.account && !billingAccounts.has(s.account)) {
+      addIssue(
+        'missing_billing',
+        `Store ${s.account}${s.name ? ' (' + s.name + ')' : ''}`,
+        'No billing entry found for this account in the Billing Summary file.',
+        'Confirm this store should be billed this period, or check the account number in the Billing Summary.'
+      );
+    }
+  });
+
+  // Known failure type 5: zero/negative or non-numeric totals
+  billingData.forEach((b, i) => {
+    if (!(b.totalVatInc > 0)) {
+      addIssue(
+        'bad_amount',
+        `Billing row ${i + 1} — Account ${b.accountNo || '(blank)'}`,
+        `Total (VAT Inc) is ${b.totalVatInc} — not a valid positive amount.`,
+        'Check the "Total" column for this row in the Billing Summary file.'
+      );
+    }
+  });
+
+  // Known failure type 6: duplicate billing entries for the same account
+  const billingCounts = {};
+  billingData.forEach(b => { if (b.accountNo) billingCounts[b.accountNo] = (billingCounts[b.accountNo] || 0) + 1; });
+  Object.entries(billingCounts).filter(([, c]) => c > 1).forEach(([acct, c]) => {
+    addIssue(
+      'duplicate_billing',
+      `Account ${acct}`,
+      `Appears ${c} times in the Billing Summary file.`,
+      'Remove the duplicate billing row(s) so each account is billed once for the period.'
+    );
+  });
+
+  return issues;
+}
+
+function avRenderDiagnostics(issues) {
+  const box = document.getElementById('av-diagnostics');
+  if (!issues.length) {
+    box.className = 'av-diag-box ok';
+    box.innerHTML = `<div class="av-diag-title">${icon('check')} No issues found — ready to download</div>`;
+    box.style.display = 'block';
+    return;
+  }
+  const items = issues.map(it => `
+    <li class="av-diag-item">
+      <b>${it.label}</b>
+      <span class="av-diag-reason">${it.detail}</span>
+      <span class="av-diag-reason">Fix: ${it.fix}</span>
+    </li>`).join('');
+  box.className = 'av-diag-box bad';
+  box.innerHTML = `
+    <div class="av-diag-title">${icon('x')} ${issues.length} issue${issues.length > 1 ? 's' : ''} found — cause + fix shown below</div>
+    <ul class="av-diag-list">${items}</ul>`;
+  box.style.display = 'block';
+}
+
+/* ──────────────────────────────────────────────────────────
+   GENERATE OUTPUT
+   Runs the diagnostic checks first. If clean, builds the
+   .xlsx via ExcelJS, grouped by plan with subtotals/grand total,
+   styled with avStyleCells(). If issues are found, generation is
+   stopped and the diagnostic report (with exact accounts/fields/
+   reasons) is shown instead.
+─────────────────────────────────────────────────────────── */
+async function avGenerate() {
+  const month = document.getElementById('av-month').value;
+  const year  = document.getElementById('av-year').value;
+
+  document.getElementById('av-diagnostics').style.display = 'none';
+  document.getElementById('av-preview').style.display = 'none';
+  avSetStatus('Running auto-diagnostic checks…', 'info');
+
+  const issues = avRunDiagnostics(avStoreData || [], avBillingData || []);
+  avRenderDiagnostics(issues);
+
+  if (issues.length) {
+    avSetStatus(`✗ ${issues.length} issue${issues.length > 1 ? 's' : ''} found — see report below before generating.`, 'error');
+    document.getElementById('av-btn-dl').disabled = true;
+    avOutputBlob = null;
+    return;
+  }
+
+  
+
+  try {
+    avSetStatus('Building workbook…', 'info');
+
+    // Group stores by plan, attaching each store's billing entry.
+    const byAccount = {};
+    avBillingData.forEach(b => { byAccount[b.accountNo] = b; });
+
+    const plans = {};
+    avStoreData.forEach(s => {
+      const planName = s.plan || 'Unassigned';
+      if (!plans[planName]) plans[planName] = [];
+      const billing = byAccount[s.account] || { totalVatInc: 0, period: `${month} ${year}` };
+      const totalVatInc = billing.totalVatInc || 0;
+      const vatExclusive = totalVatInc / 1.12;
+      const vat12 = totalVatInc - vatExclusive;
+      const ewt2 = vatExclusive * 0.02;
+      const netOfEwt = totalVatInc - ewt2;
+      plans[planName].push({
+        storeName: s.name, account: s.account, storeId: s.storeId,
+        totalVatInc, vatExclusive, vat12, ewt2, netOfEwt
+      });
+    });
+
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Billing Summary');
+    ws.columns = [
+      { width: 6 }, { width: 12 }, { width: 12 }, { width: 32 },
+      { width: 14 }, { width: 12 }, { width: 12 }, { width: 14 }, { width: 12 }
+    ];
+
+    let r = 1;
+    ws.getCell(`A${r}`).value = 'Apollo Global Corporation';
+    ws.getCell(`A${r + 1}`).value = 'Asian Vision';
+    ws.getCell(`A${r + 2}`).value = `${month} ${year}`;
+    avStyleCells(ws, r, 'title');
+    avStyleCells(ws, r + 1, 'title');
+    avStyleCells(ws, r + 2, 'title');
+    r += 4; // row 4 = blank spacer
+
+    let grandTotalVatInc = 0;
+    let no = 0;
+    const previewRows = [];
+
+    Object.entries(plans).forEach(([planName, stores], planIndex) => {
+      // blank spacer row between plans (not before the first one)
+      if (planIndex > 0) { r++; }
+
+      ws.getCell(`A${r}`).value = `Plan: ${planName}`;
+      avStyleCells(ws, r, 'plan'); r++;
+      previewRows.push({ type: 'plan', planName });
+
+      const headerRow = ws.getRow(r);
+      ['No.', 'Account No.', 'Store ID', 'Store Name', 'Vat Ex', '12% VAT', '2% EWT', 'Total', '']
+        .forEach((h, idx) => headerRow.getCell(idx + 1).value = h);
+      avStyleCells(ws, r, 'header'); r++;
+
+      let subTotalVatExcl = 0, subTotalVat12 = 0, subTotalEwt2 = 0, subTotalTotal = 0, subTotalNetEwt = 0;
+
+      stores.forEach(st => {
+        no++;
+        const row = ws.getRow(r);
+        row.getCell(1).value = no;
+        row.getCell(2).value = st.account;
+        row.getCell(3).value = st.storeId;
+        row.getCell(4).value = st.storeName;
+        row.getCell(5).value = st.vatExclusive;
+        row.getCell(6).value = st.vat12;
+        row.getCell(7).value = st.ewt2;
+        row.getCell(8).value = st.netOfEwt;
+        row.getCell(9).value = st.totalVatInc;
+        avStyleCells(ws, r, 'data');
+        subTotalVatExcl += st.vatExclusive;
+        subTotalVat12 += st.vat12;
+        subTotalEwt2 += st.ewt2;
+        subTotalNetEwt += st.netOfEwt;
+        subTotalTotal += st.totalVatInc;
+        previewRows.push({ type: 'data', no, ...st });
+        r++;
+      });
+
+      const subRow = ws.getRow(r);
+      subRow.getCell(4).value = 'Subtotal';
+      subRow.getCell(5).value = subTotalVatExcl;
+      subRow.getCell(6).value = subTotalVat12;
+      subRow.getCell(7).value = subTotalEwt2;
+      subRow.getCell(8).value = subTotalNetEwt;
+      subRow.getCell(9).value = subTotalTotal;
+      avStyleCells(ws, r, 'subtotal'); r++;
+      previewRows.push({ type: 'subtotal', subTotalVatExcl, subTotalVat12, subTotalEwt2, subTotalTotal });
+
+      grandTotalVatInc += subTotalTotal;
+    });
+
+    r++;
+    // compute grand totals by summing all plan subtotals
+    let grandVatExcl = 0, grandVat12 = 0, grandEwt2 = 0;
+    avStoreData.forEach(s => {
+      const b = byAccount[s.account];
+      if (b) {
+        const vatExcl = b.totalVatInc / 1.12;
+        grandVatExcl += vatExcl;
+        grandVat12 += b.totalVatInc - vatExcl;
+        grandEwt2 += vatExcl * 0.02;
+      }
+    });
+
+    const totalRow = ws.getRow(r);
+    totalRow.getCell(4).value = 'Total';
+    const grandNetEwt = grandTotalVatInc - grandEwt2;
+    totalRow.getCell(5).value = grandVatExcl;
+    totalRow.getCell(6).value = grandVat12;
+    totalRow.getCell(7).value = grandEwt2;
+    totalRow.getCell(8).value = grandNetEwt;
+    totalRow.getCell(9).value = grandTotalVatInc;
+    avStyleCells(ws, r, 'total'); r++;
+    previewRows.push({ type: 'total', grandVatExcl, grandVat12, grandEwt2, grandTotalVatInc });
+
+    r++; // blank row between Total and Grand Total
+    const gtRow = ws.getRow(r);
+    gtRow.getCell(4).value = 'Grandtotal';
+    gtRow.getCell(5).value = grandTotalVatInc;
+    avStyleCells(ws, r, 'grandtotal');
+    previewRows.push({ type: 'grandtotal', grandTotalVatInc });
+
+    const buf = await wb.xlsx.writeBuffer();
+    avOutputBlob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    avOutputFileName = `Asian_Vision_Billing_${month}_${year}.xlsx`;
+
+    avRenderPreview(previewRows, avOutputFileName);
+    document.getElementById('av-btn-dl').disabled = false;
+    avSetStatus(`✓ Generated — ${no} stores, ₱${grandTotalVatInc.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})} grand total`, 'success');
+  } catch (err) {
+    avSetStatus('✗ ' + err.message, 'error');
+  }
+}
+
+function avFmt(n) {
+  return Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function avRenderPreview(rows, fileName) {
+  const box = document.getElementById('av-preview');
+  const body = rows.map(row => {
+    if (row.type === 'plan') {
+      return `<tr class="plan-row"><td colspan="9">Plan: ${row.planName}</td></tr>
+      <tr class="hdr-row"><th>No.</th><th>Account No.</th><th>Store ID</th><th>Store Name</th><th>Vat Ex</th><th>12% VAT</th><th>2% EWT</th><th>Total</th><th></th></tr>`;
+    }
+    if (row.type === 'data') {
+      return `<tr>
+        <td>${row.no}</td><td>${row.account}</td><td>${row.storeId || ''}</td><td>${row.storeName}</td>
+        <td>${avFmt(row.vatExclusive)}</td><td>${avFmt(row.vat12)}</td>
+        <td>${avFmt(row.ewt2)}</td><td>${avFmt(row.totalVatInc)}</td><td></td>
+      </tr>`;
+    }
+    if (row.type === 'subtotal') {
+      return `<tr class="subtotal-row">
+        <td colspan="3"></td><td>Subtotal</td>
+        <td>${avFmt(row.subTotalVatExcl)}</td><td>${avFmt(row.subTotalVat12)}</td>
+        <td>${avFmt(row.subTotalEwt2)}</td><td>${avFmt(row.subTotalTotal)}</td><td></td>
+      </tr>`;
+    }
+    if (row.type === 'total') {
+      return `<tr class="total-row">
+        <td colspan="3"></td><td>Total</td>
+        <td>${avFmt(row.grandVatExcl)}</td><td>${avFmt(row.grandVat12)}</td>
+        <td>${avFmt(row.grandEwt2)}</td><td>${avFmt(row.grandTotalVatInc)}</td><td></td>
+      </tr>`;
+    }
+    if (row.type === 'grandtotal') {
+      return `<tr class="grandtotal-row">
+        <td colspan="3"></td><td>Grandtotal</td>
+        <td>${avFmt(row.grandTotalVatInc)}</td><td></td><td></td><td></td><td></td>
+      </tr>`;
+    }
+    return '';
+  }).join('');
+
+  box.innerHTML = `
+    <div class="av-preview-box">
+      <div class="av-preview-head">
+        <span><i class="ti ti-table" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"></i>Preview — ${fileName}</span>
+        <span style="color:var(--color-text-secondary);font-weight:400">scroll to see all rows</span>
+      </div>
+      <div class="av-preview-scroll">
+        <table class="av-preview-table">
+          <tbody>${body}</tbody>
+        </table>
+      </div>
+    </div>`;
+  box.style.display = 'block';
+}
+
+/* ── Supabase persistence (unchanged from the original file) ── */
+const SB_URL = 'https://thjcmkvcqnkowbdkjzzb.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRoamNta3ZjcW5rb3diZGtqenpiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE2NjczNzEsImV4cCI6MjA5NzI0MzM3MX0.lSq-DTp9E4_yHXHGyfqtBoFkVDC4o_zN7DgvGsx3tWk';
+const SB_HEADERS = {
+  'Content-Type': 'application/json',
+  'apikey': SB_KEY,
+  'Authorization': 'Bearer ' + SB_KEY
+};
+
+async function saveToDB(payload) {
+  try {
+    const res = await fetch(
+      SB_URL + '/rest/v1/billing_runs?on_conflict=provider,billing_period,plans',
+      {
+        method: 'POST',
+        headers: { ...SB_HEADERS, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(payload)
+      }
+    );
+    if (!res.ok) {
+      const err = await res.text();
+      console.warn('[Supabase] Save failed:', err);
+      showToast('⚠ DB save failed — check console', 'error');
+      return false;
+    }
+    showToast('✓ Saved to database');
+    return true;
+  } catch (e) {
+    console.warn('[Supabase] Network error:', e.message);
+    showToast('⚠ DB save failed — no connection', 'error');
+    return false;
+  }
+}
+
+async function saveManyToDB(payloads) {
+  if (!payloads || !payloads.length) return false;
+  try {
+    const res = await fetch(
+      SB_URL + '/rest/v1/billing_runs?on_conflict=provider,billing_period,plans',
+      {
+        method: 'POST',
+        headers: { ...SB_HEADERS, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(payloads)
+      }
+    );
+    if (!res.ok) {
+      const err = await res.text();
+      console.warn('[Supabase] Save failed:', err);
+      showToast('⚠ DB save failed — check console', 'error');
+      return false;
+    }
+    showToast('✓ Saved to database');
+    return true;
+  } catch (e) {
+    console.warn('[Supabase] Network error:', e.message);
+    showToast('⚠ DB save failed — no connection', 'error');
+    return false;
+  }
+}
+
+// ── ASIAN VISION hook: persist a run after every download ──
+const _avDownloadOrig = window.avDownload || avDownload;
+window.avDownload = function() {
+  _avDownloadOrig();
+  if (!avOutputBlob) return;
+  const statusEl = document.getElementById('av-status');
+  const statusText = statusEl ? statusEl.textContent : '';
+  const storeMatch = statusText.match(/(\d+) stores/);
+  const totalMatch = statusText.match(/₱([\d,\.]+)/);
+  const monthEl = document.getElementById('av-month');
+  const yearEl  = document.getElementById('av-year');
+  const period  = (monthEl && yearEl) ? `${monthEl.value} ${yearEl.value}` : 'Unknown';
+  saveToDB({
+    provider: 'Asian Vision',
+    billing_period: period,
+    no_of_active_lines: storeMatch ? parseInt(storeMatch[1]) : 0,
+    vat_exclusive: 0, vat_12: 0, ewt_2: 0,
+    net_total: totalMatch ? parseFloat(totalMatch[1].replace(/,/g,'')) : 0,
+    grand_total: totalMatch ? parseFloat(totalMatch[1].replace(/,/g,'')) : 0,
+    row_details: []
+  });
+};
+
+createAsianVisionPanel();
+</script>
+</body>
+</html>
